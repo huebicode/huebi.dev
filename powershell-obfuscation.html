@@ -4,8 +4,8 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>huebi.dev - Powershell Obfuscation</title>
-        <meta name="description" content="An overview of Powershell obfuscation techniques used by attackers to hide malicious code, and how to detect and analyze them.">
+        <title>huebi.dev - PowerShell Obfuscation</title>
+        <meta name="description" content="An overview of PowerShell obfuscation techniques used by attackers to hide malicious code, and how to detect and analyze them.">
         <link rel="icon" href="favicon.svg" type="image/svg+xml">
         <link rel="stylesheet" href="style.css">
         <script src="script.js" defer></script>
@@ -85,7 +85,6 @@
                 .content-wrapper {
                     grid-column: 1;
                     grid-row: 1;
-                    max-width: 60ch;
                 }
 
             }
@@ -160,7 +159,7 @@
                         <ol>
                             <li><a href="#intro">Intro</a></li>
 
-                            <li><a href="#powershell">Powershell</a>
+                            <li><a href="#powershell">PowerShell</a>
                                 <ol>
                                     <li><a href="#functionoverwriting">Function Overwriting</a></li>
                                     <li><a href="#aliases">Aliases</a></li>
@@ -229,23 +228,23 @@
                 </nav>
 
                 <div class="content-wrapper">
-                    <h2>Powershell Obfuscation</h2>
+                    <h2>PowerShell Obfuscation</h2>
                     <time datetime="2023-05-02">2 May 2023</time>
 
                     <h3 id="intro">Intro</h3>
-                    <p>Due to its deep roots on Windows systems and access to .NET libraries, Powershell is a powerful tool for administrators and attackers alike. It offers a wide range of possibilities to write regular and malicious script code and obfuscate it to the point of unreadability and undetectability by antiviruses. Moreover the code can be executed directly in memory, so that no files and further traces are left on the drive.</p>
+                    <p>Due to its deep roots on Windows systems and access to .NET libraries, PowerShell is a powerful tool for administrators and attackers alike. It offers a wide range of possibilities to write regular and malicious script code and obfuscate it to the point of unreadability and undetectability by antiviruses. Moreover the code can be executed directly in memory, so that no files and further traces are left on the drive.</p>
 
-                    <p>The use of Powershell allows an attacker initial access to the victim’s system – for example through phishing attachments – as well as to move laterally on the victim’s network and inject further malicious code.</p>
+                    <p>The use of PowerShell allows an attacker initial access to the victim’s system – for example through phishing attachments – as well as to move laterally on the victim’s network and inject further malicious code.</p>
 
                     <p>It is not surprising that this tool stands at the top of the attacker’s tool list, be it through self-written and obfuscated code or through frameworks such as Empire and PowerSploit.</p>
 
-                    <p>In this article, I will show many of the attacker’s methods to obfuscate and hide malicious Powershell code and how to detect and analyze it. The obfuscation techniques shown do not have to stand alone but can also be used in combination.</p>
+                    <p>In this article, I will show many of the attacker’s methods to obfuscate and hide malicious PowerShell code and how to detect and analyze it. The obfuscation techniques shown do not have to stand alone but can also be used in combination.</p>
 
-                    <h3 id="powershell">Powershell</h3>
-                    <p>Powershell offers a variety of ways to obfuscate script code. In the following, the language-specific features of Powershell that are suitable for script obfuscation are described.</p>
+                    <h3 id="powershell">PowerShell</h3>
+                    <p>PowerShell offers a variety of ways to obfuscate script code. In the following, the language-specific features of PowerShell that are suitable for script obfuscation are described.</p>
 
                     <h4 id="functionoverwriting">Function Overwriting</h4>
-                    <p>Powershell offers built-in functions (Cmdlets) that can be overridden in the profiles. This way malicious code can be added to a regular Cmdlet, which is executed in the background when the Cmdlet is called.</p>
+                    <p>PowerShell offers built-in functions (Cmdlets) that can be overridden in the profiles. This way malicious code can be added to a regular Cmdlet, which is executed in the background when the Cmdlet is called.</p>
                     <p>In the following example, the build-in function <code>Get-ChildItem</code> is extended through the profile.</p>
 
                     <pre><code>function Get-ChildItem {
@@ -268,7 +267,7 @@
 </code></pre>
 
                     <h4 id="aliases">Aliases</h4>
-                    <p>Powershell allows a large number of alternative notations and abbreviations for built-in functions, which can be viewed using the <code>Get-Alias</code> command. Parameters can also be abbreviated as desired, as long as there are no ambiguities (e.g. <code>ExecutionPolicy</code> to <code>ep</code> or <code>exe</code>). All of the commands listed below result in identical output.</p>
+                    <p>PowerShell allows a large number of alternative notations and abbreviations for built-in functions, which can be viewed using the <code>Get-Alias</code> command. Parameters can also be abbreviated as desired, as long as there are no ambiguities (e.g. <code>ExecutionPolicy</code> to <code>ep</code> or <code>exe</code>). All of the commands listed below result in identical output.</p>
 
                     <pre><code>Write-Output "Malicious code executed!"
 write "Malicious code executed!"
@@ -294,7 +293,7 @@ echo "Malicious code executed!"
 </code></pre>
 
                     <h4 id="net-functions">.NET-Functions</h4>
-                    <p>Through .NET access, .NET functions can also be used instead of native Powershell functions.</p>
+                    <p>Through .NET access, .NET functions can also be used instead of native PowerShell functions.</p>
 
                     <pre><code>[System.Console]::WriteLine("Malicious code executed!")
 
@@ -311,7 +310,7 @@ echo "Malicious code executed!"
 # PS> Malicious code executed!
 </code></pre>
 
-                    <p>The Powershell code after resolving the special characters:</p>
+                    <p>The PowerShell code after resolving the special characters:</p>
 
                     <pre><code>[CHar]87+[CHar]114+[CHar]105+[CHar]116+[CHar]101+[CHar]45+[CHar]79+[CHar]117+[CHar]116+[CHar]112+[CHar]117+[CHar]116+[CHar]32+[CHar]39+[CHar]77+[CHar]97+[CHar]108+[CHar]105+[CHar]99+[CHar]105+[CHar]111+[CHar]117+[CHar]115+[CHar]32+[CHar]99+[CHar]111+[CHar]100+[CHar]101+[CHar]32+[CHar]101+[CHar]120+[CHar]101+[CHar]99+[CHar]117+[CHar]116+[CHar]101+[CHar]100+[CHar]33+[CHar]39|iex
 
@@ -365,7 +364,7 @@ Write-Output ("MaliciousXXXcodeXXXexecuted!" -split "XXX" -join " ")
                     <p>Obfuscation can also be achieved using common encoding methods.</p>
 
                     <h4 id="base64">Base64</h4>
-                    <p>The code to be executed can be Base64 encoded. The command encoded in this way can be started via Powershell with the <code>-EncodedCommand</code> option.</p>
+                    <p>The code to be executed can be Base64 encoded. The command encoded in this way can be started via PowerShell with the <code>-EncodedCommand</code> option.</p>
 
                     <pre><code>[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes("Write-Output 'Malicious code executed!'")) | Write-Host
 
@@ -425,7 +424,7 @@ Invoke-Expression( -join (1010111,1110010,1101001,1110100,1100101,101101,1001111
 </code></pre>
 
                     <h3 id="encryption">Encryption</h3>
-                    <p>XOR and SecureString encryption are shown below. Because of the .NET interface, all other .NET encryption algorithms can also be used with Powershell.</p>
+                    <p>XOR and SecureString encryption are shown below. Because of the .NET interface, all other .NET encryption algorithms can also be used with PowerShell.</p>
 
                     <h4 id="xor">XOR</h4>
                     <p>A command can be obfuscated using XOR and converted back again. The following example performs an XOR operation on each byte of the instruction with the value <code>0x42</code>. The bytes can be converted back with the same value and by casting to ASCII.</p>
@@ -455,7 +454,7 @@ Invoke-Expression( ([Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.
 </code></pre>
 
                     <h3 id="compression">Compression</h3>
-                    <p>In Powershell RAW- and GZip compression are mainly used.</p>
+                    <p>In PowerShell RAW- and GZip compression are mainly used.</p>
 
                     <h4 id="raw">RAW</h4>
                     <p>The command can be compressed and encoded as Base64. It can be decoded and decompressed in reverse order.</p>
@@ -496,14 +495,14 @@ Invoke-Expression(New-Object IO.StreamReader((New-Object IO.Compression.GZipStre
 </code></pre>
 
                     <h3 id="persistence">Persistence</h3>
-                    <p>Powershell code can be hidden at the operating system level so that no malicious script files need to be placed on the victim’s system. This way, persistence can be achieved on the system, or anti-virus protection can be bypassed.</p>
+                    <p>PowerShell code can be hidden at the operating system level so that no malicious script files need to be placed on the victim’s system. This way, persistence can be achieved on the system, or anti-virus protection can be bypassed.</p>
 
-                    <p>The following shows ways in which Powershell code can be applied to the system and executed without dropping files.</p>
+                    <p>The following shows ways in which PowerShell code can be applied to the system and executed without dropping files.</p>
 
                     <h4 id="profile">Profile</h4>
-                    <p>As described in <em>Function Overwriting</em>, the native Powershell functions can be overwritten system- and user-wide using Powershell profiles. This way, malicious code can be executed automatically as soon as Powershell is started. An automated start of Powershell in the background can be forced via the Task Scheduler or WMI, for example.</p>
+                    <p>As described in <em>Function Overwriting</em>, the native PowerShell functions can be overwritten system- and user-wide using PowerShell profiles. This way, malicious code can be executed automatically as soon as PowerShell is started. An automated start of PowerShell in the background can be forced via the Task Scheduler or WMI, for example.</p>
 
-                    <p>The following code is saved in the user profile file, which is always executed automatically when Powershell is started.</p>
+                    <p>The following code is saved in the user profile file, which is always executed automatically when PowerShell is started.</p>
 
                     <pre><code># Microsoft.PowerShell_profile.ps1
 Write-Output "Malicious code automatically executed from: $($PSCommandPath)"
@@ -512,7 +511,7 @@ Write-Output "Malicious code automatically executed from: $($PSCommandPath)"
 </code></pre>
 
                     <h4 id="scheduler">Task Scheduler</h4>
-                    <p>Powershell code can be persisted and executed from the Task Scheduler. In the following example, a Powershell window with the output listed below is displayed every minute.</p>
+                    <p>PowerShell code can be persisted and executed from the Task Scheduler. In the following example, a PowerShell window with the output listed below is displayed every minute.</p>
 
                     <pre><code>$action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-ep bypass -NoExit -c Write-Output 'Malicious code executed every minute!'"
 
@@ -526,7 +525,7 @@ Register-ScheduledTask -TaskName "MALICIOUS" -Action $action -Trigger $trigger -
 </code></pre>
 
                     <h4 id="registry">Registry</h4>
-                    <p>Powershell code can also be stored in the Registry. Here, the command is first Base64-encoded and stored in a newly created registry key <code>XXX</code>. The value can then be read with Powershell.</p>
+                    <p>PowerShell code can also be stored in the Registry. Here, the command is first Base64-encoded and stored in a newly created registry key <code>XXX</code>. The value can then be read with PowerShell.</p>
 
                     <pre><code>$reg_val = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes("Write-Output 'Malicious code executed!'"))
 
@@ -539,9 +538,9 @@ powershell -EncodedCommand (Get-ItemProperty "HKCU:\SOFTWARE\Malsoft" -Name "XXX
 </code></pre>
 
                     <h4 id="environmentvariable">Environmentvariable</h4>
-                    <p>The environment variables also offer the possibility to save Powershell code.</p>
+                    <p>The environment variables also offer the possibility to save PowerShell code.</p>
 
-                    <p>In the following example, the environment variable <code>XXX</code> is created, where a Base64-encoded Powershell command is stored. The command can then be invoked using the environment variable value.</p>
+                    <p>In the following example, the environment variable <code>XXX</code> is created, where a Base64-encoded PowerShell command is stored. The command can then be invoked using the environment variable value.</p>
 
                     <pre><code>$env_var = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes("Write-Output 'Malicious code executed!'"))
 
@@ -612,10 +611,10 @@ powershell -ec (Get-Content '.\RegularFile.txt' -Stream 'hidden')
 </code></pre>
 
                     <h3 id="tools">Tools</h3>
-                    <p>This section describes some tools for detecting and analyzing obfuscated Powershell code.</p>
+                    <p>This section describes some tools for detecting and analyzing obfuscated PowerShell code.</p>
 
                     <h4 id="eventlog">Eventlog</h4>
-                    <p>Since Powershell 5, calls to arguments and commands of typical obfuscated scripts – such as <code>Bypass</code>, <code>FromBase64String</code>, and <code>DeflateStream</code> – are automatically logged along with their contents at the warning level in the following event log under event ID <code>4104</code>.</p>
+                    <p>Since PowerShell 5, calls to arguments and commands of typical obfuscated scripts – such as <code>Bypass</code>, <code>FromBase64String</code>, and <code>DeflateStream</code> – are automatically logged along with their contents at the warning level in the following event log under event ID <code>4104</code>.</p>
 
                     <pre><code>Microsoft-Windows-PowerShell%4Operational.evtx</code></pre>
 
@@ -628,14 +627,14 @@ powershell -ec (Get-Content '.\RegularFile.txt' -Stream 'hidden')
                     <p>By activating <code>Script Block Logging</code>, the resolved script block layers are additionally logged at the verbose level under event ID <code>4104</code>.</p>
 
                     <img src="/assets/img/powershell_obfs_evt2.webp" alt="eventlog output">
-                    <p>For even deeper logging of Powershell scripts, <code>Module Logging</code> and <code>PowerShell Transcription</code> can also be activated in the Group Policy.</p>
+                    <p>For even deeper logging of PowerShell scripts, <code>Module Logging</code> and <code>PowerShell Transcription</code> can also be activated in the Group Policy.</p>
 
                     <h4 id="revoke-obfuscation">Revoke-Obfuscation</h4>
-                    <p><a href="https://github.com/danielbohannon/Revoke-Obfuscation" target="_blank" rel="noreferrer">Revoke-Obfuscation</a> is a Powershell module by Daniel Bohannon that uses two main functions: <code>Get-RvoScriptBlock</code> and <code>Measure-RvoObfuscation</code>.</p>
+                    <p><a href="https://github.com/danielbohannon/Revoke-Obfuscation" target="_blank" rel="noreferrer">Revoke-Obfuscation</a> is a PowerShell module by Daniel Bohannon that uses two main functions: <code>Get-RvoScriptBlock</code> and <code>Measure-RvoObfuscation</code>.</p>
 
-                    <p>The function <code>Get-RvoScriptBlock</code> enables the extraction of local or external Eventlogs, while the function <code>Measure-RvoObfuscation</code> tries to classify a Powershell script as obfuscated or not. This function takes whole Powershell script files or extracted script blocks as input.</p>
+                    <p>The function <code>Get-RvoScriptBlock</code> enables the extraction of local or external Eventlogs, while the function <code>Measure-RvoObfuscation</code> tries to classify a PowerShell script as obfuscated or not. This function takes whole PowerShell script files or extracted script blocks as input.</p>
 
-                    <p>In the following example, the script blocks of the Powershell Eventlog are extracted through <code>Get-RvoScriptBlock</code> and then analyzed through <code>Measure-RvoObfuscation</code>.</p>
+                    <p>In the following example, the script blocks of the PowerShell Eventlog are extracted through <code>Get-RvoScriptBlock</code> and then analyzed through <code>Measure-RvoObfuscation</code>.</p>
 
                     <pre><code>$skriptblock = Get-WinEvent Microsoft-Windows-PowerShell/Operational | Get-RvoScriptBlock | Measure-RvoObfuscation -Verbose</code></pre>
 
@@ -656,7 +655,7 @@ powershell -ec (Get-Content '.\RegularFile.txt' -Stream 'hidden')
 </code></pre>
 
                     <h4 id="chainsaw-hayabusa">Chainsaw, Hayabusa</h4>
-                    <p><a href="https://github.com/WithSecureLabs/chainsaw" target="_blank" rel="noreferrer">Chainsaw</a> and <a href="https://github.com/Yamato-Security/hayabusa" target="_blank" rel="noreferrer">Hayabusa</a> are both CLI applications that work with Sigma rules to scan one or more Eventlogs. The applications can be executed with the following commands to scan for suspicious Powershell code:</p>
+                    <p><a href="https://github.com/WithSecureLabs/chainsaw" target="_blank" rel="noreferrer">Chainsaw</a> and <a href="https://github.com/Yamato-Security/hayabusa" target="_blank" rel="noreferrer">Hayabusa</a> are both CLI applications that work with Sigma rules to scan one or more Eventlogs. The applications can be executed with the following commands to scan for suspicious PowerShell code:</p>
 
                     <pre class="code"><span style="color: #6bf">chainsaw-2.5.0.exe</span> hunt <span style="color: #f69">".\Microsoft-Windows-PowerShell%4Operational.evtx"</span> -s sigma/ --mapping mappings/sigma-event-logs-all.yml</pre>
 
@@ -664,7 +663,7 @@ powershell -ec (Get-Content '.\RegularFile.txt' -Stream 'hidden')
 
                     <pre class="code"><span style="color: #6bf">hayabusa-2.2.2.exe</span> csv-timeline -f <span style="color: #f69">".\Microsoft-Windows-PowerShell%4Operational.evtx"</span></pre>
 
-                    <p>Besides obfuscation rules, there are several other rules for suspicious Powershell code:</p>
+                    <p>Besides obfuscation rules, there are several other rules for suspicious PowerShell code:</p>
 
                     <pre><code>Rule Suspicious Script
 ---- -----------------
@@ -678,10 +677,10 @@ Suspicious PowerShell Keywords obfuscated.ps1
 
 
                     <h4 id="thor">THOR</h4>
-                    <p><a href="https://www.nextron-systems.com/thor/" target="_blank" rel="noreferrer">THOR</a> and the free <a href="https://www.nextron-systems.com/thor-lite/" target="_blank" rel="noreferrer">THOR-lite</a> CLI applications also work with Sigma rules. Furthermore, they use YARA rules, so obfuscated or suspicious Powershell code can be recognized in other files. For example, LNK files can contain malicious Powershell code to load further code or files.</p>
+                    <p><a href="https://www.nextron-systems.com/thor/" target="_blank" rel="noreferrer">THOR</a> and the free <a href="https://www.nextron-systems.com/thor-lite/" target="_blank" rel="noreferrer">THOR-lite</a> CLI applications also work with Sigma rules. Furthermore, they use YARA rules, so obfuscated or suspicious PowerShell code can be recognized in other files. For example, LNK files can contain malicious PowerShell code to load further code or files.</p>
 
                     <h4 id="psdecode">PSDecode</h4>
-                    <p><a href="https://github.com/R3MRUM/PSDecode" target="_blank" rel="noreferrer">PSDecode</a> is a helpful Powershell module for manually analyzing obfuscated Powershell code. It can recognize and reverse typical obfuscation techniques – such as Base64 or string obfuscation – so the analyzed code can become much more readable for further analysis.</p>
+                    <p><a href="https://github.com/R3MRUM/PSDecode" target="_blank" rel="noreferrer">PSDecode</a> is a helpful PowerShell module for manually analyzing obfuscated PowerShell code. It can recognize and reverse typical obfuscation techniques – such as Base64 or string obfuscation – so the analyzed code can become much more readable for further analysis.</p>
                 </div>
             </main>
         </div>

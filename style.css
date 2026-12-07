@@ -15,6 +15,7 @@
     --bg: var(--light-color);
 
     --default-font-size: 1rem;
+    --content-width: 60ch;
     --default-border-radius: 4px;
 
     --spacing-large: 5rem;
@@ -79,6 +80,8 @@ p {
     margin-block: var(--default-font-size);
     overflow-wrap: break-word;
     hyphens: auto;
+    /* only hyphenate words of 7+ letters, leaving at least 3 on each side */
+    hyphenate-limit-chars: 7 3 3;
 }
 
 ul {
@@ -113,21 +116,19 @@ ul {
     }
 }
 
+.content-wrapper {
+    max-width: var(--content-width);
+}
+
 #logo {
     display: flex;
     margin-top: var(--spacing-large);
 
     & h1 {
-        --padding: 0.2rem;
         display: inline-block;
         font-size: calc(var(--default-font-size) * 1.5);
         line-height: 1;
-        color: var(--bg);
-        background-color: var(--fg);
-        border-color: transparent;
-        border-radius: var(--default-border-radius);
-        padding: var(--padding);
-        margin-left: calc(var(--padding) * -1);
+        color: var(--fg);
     }
 }
 

@@ -6,14 +6,21 @@ const moonIcon = themeBtn.querySelector('#moon-icon');
 function setTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('theme', theme);
-    sunIcon.style.display = theme === 'dark' ? 'none' : 'block';
-    moonIcon.style.display = theme === 'dark' ? 'block' : 'none';
+    syncThemeButton(theme);
 }
 
-// Sync icons with the theme set in <head>
-const currentTheme = document.documentElement.getAttribute('data-theme');
-sunIcon.style.display = currentTheme === 'dark' ? 'none' : 'block';
-moonIcon.style.display = currentTheme === 'dark' ? 'block' : 'none';
+// Icon shows the current theme; label and tooltip name the action
+function syncThemeButton(theme) {
+    const isDark = theme === 'dark';
+    sunIcon.style.display = isDark ? 'none' : 'block';
+    moonIcon.style.display = isDark ? 'block' : 'none';
+    const label = isDark ? 'Switch to light theme' : 'Switch to dark theme';
+    themeBtn.setAttribute('aria-label', label);
+    themeBtn.title = label;
+}
+
+// Sync button with the theme set in <head>
+syncThemeButton(document.documentElement.getAttribute('data-theme'));
 
 themeBtn.addEventListener('click', () => {
     const currentTheme = document.documentElement.getAttribute('data-theme');
