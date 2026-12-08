@@ -5,7 +5,7 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>huebi.dev - File Signatures</title>
-        <meta name="description" content="Annotated hex dumps of common file formats: signatures, header fields and byte order of 7Z, ELF, GIF, JPEG, PDF, PE, PNG, ZIP and more.">
+        <meta name="description" content="Annotated hex dumps of common file formats: signatures, header fields and byte order of 7Z, ELF, JPEG, LNK, MP4, PDF, PE, PNG, RAR, SQLite, ZIP and more.">
         <link rel="icon" href="favicon.svg" type="image/svg+xml">
         <link rel="stylesheet" href="style.css">
         <script src="script.js" defer></script>
@@ -196,6 +196,31 @@ lightskyblue    82 | Header             |          | File list and compression s
                                                        0x17 = Compressed header
 </pre>
 <p>The header sits at the end of the archive, so 7-Zip can write the file data first and add the file list once it's complete.</p>
+
+<h2 id="bzip2">BZIP2</h2>
+<pre class="info">
+Extension: `.bz2`, `.tbz2`
+Creator: Julian Seward, 1996
+Software: bzip2, libbzip2
+Specification: none official; <a href="https://github.com/dsnet/compress/blob/master/doc/bzip2-format.pdf" target="_blank" rel="noreferrer">unofficial description by Joe Tsai</a>
+
+Byte-order: Big-endian, the compressed data is a bit stream, most significant bit first
+</pre>
+<pre class="hexdump">
+425a68393141592653591d5e59d50000
+00c10000100060200021981984617724
+53850901d5e59d50
+</pre>
+<pre class="legend">
+                   | Field       | Type     | Description
+black              | Signature   | 2*char   | `BZ`
+darkblue           | Version     | 1*char   | `h`, Huffman coding
+orange             | Block size  | 1*char   | `1` to `9`, in units of 100 kB
+gold               | Block magic | 6*uint8  | `31 41 59 26 53 59`
+yellow             | Block CRC   | 1*uint32 | CRC-32 of the uncompressed block
+-               26 | Bit stream  |          | Huffman tables and data, then the end-of-stream marker and the CRC of the whole stream, not byte-aligned
+</pre>
+<p>The block magic is π in BCD, and the end-of-stream marker <code>17 72 45 38 50 90</code> is √π. The marker is not byte-aligned: here it starts in the middle of byte <code>0x1d</code>, as <code>61 77 24 53 85 09 01</code>.</p>
 
 <h2 id="elf">ELF</h2>
 <pre class="info">
@@ -520,6 +545,61 @@ tomato             | Codestream signature | 2*uint8  | `ff 0a`
 </pre>
 <p>Without the container, a JPEG XL file is the bare codestream and starts directly with <code>ff 0a</code>.</p>
 
+<h2 id="lnk">LNK</h2>
+<pre class="info">
+Extension: `.lnk`
+Creator: Microsoft, Windows 95, 1995
+Software: Windows Explorer
+Specification: <a href="https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-shllink/16cb4ca1-9339-4d0c-a68d-bf1d6cc0f943" target="_blank" rel="noreferrer">[MS-SHLLINK]</a>
+
+Byte-order: Little-endian
+</pre>
+<pre class="hexdump">
+4c0000000114020000000000c0000000
+00000046ff0000002000000000006dc6
+4717da010010129b3018da010020b76f
+1919da0140e201000000000001000000
+460300000000000000000000d3001400
+1f50e04fd020ea3a6910a2d808002b30
+309d07002f433a5c004c003100000000
+</pre>
+<pre class="legend">
+                   | Field           | Type     | Description
+black              | Signature       | 4*uint8  | `4c 00 00 00`
+black              | Class ID        | 16*uint8 | `01 14 02 00 00 00 00 00 c0 00 00 00 00 00 00 46`
+darkblue           | Link flags      | 1*uint32 | Bit masks, which optional parts follow
+                                                  0x00000001 = Target ID list
+                                                  0x00000002 = Link info, the target's path and volume
+                                                  0x00000004 = Description
+                                                  0x00000008 = Relative path
+                                                  0x00000010 = Working directory
+                                                  0x00000020 = Command-line arguments
+                                                  0x00000040 = Icon location
+                                                  0x00000080 = Strings are UTF-16
+orange             | File attributes | 1*uint32 | Of the target
+                                                  0x10 = Directory
+                                                  0x20 = Archive
+gold               | Creation time   | 1*uint64 | Of the target, in 100 ns steps since 1601 (FILETIME)
+yellow             | Access time     | 1*uint64 |
+greenyellow        | Write time      | 1*uint64 |
+lightskyblue       | File size       | 1*uint32 | Of the target
+plum               | Icon index      | 1*int32  |
+thistle            | Show command    | 1*uint32 | Window state of the started program
+                                                  1 = Normal
+                                                  3 = Maximized
+                                                  7 = Minimized, not activated
+aquamarine         | Hotkey          | 2*uint8  | Key and modifiers, here Ctrl+Shift+F
+-                  | Reserved        | 10*uint8 |
+tomato             | ID list size    | 1*uint16 | Of the target ID list that follows
+lightsalmon        | Item size       | 1*uint16 | Of the first shell item, including these 2 bytes
+khaki              | Item type       | 1*uint8
+                                                  0x1f = Root folder
+pink               | Sort index      | 1*uint8  |
+palegreen          | Folder class ID | 16*uint8 | `20d04fe0-3aea-1069-a2d8-08002b30309d`, This PC
+...                | Rest of the file |         | Further shell items down to the target, link info, strings, extra data blocks
+</pre>
+<p>The signature is the header size, 76, followed by the class ID <code>00021401-0000-0000-c000-000000000046</code>, whose first three groups are stored little-endian. Shortcuts are a common way to deliver malware: the target is <code>cmd.exe</code> or <code>powershell.exe</code>, the payload sits in the arguments, often <a href="powershell-obfuscation.html">obfuscated</a>, and show command 7 keeps the window out of sight. The tracker block at the end records the NetBIOS name of the machine that created the shortcut.</p>
+
 <h2 id="macho">Mach-O</h2>
 <pre class="info">
 Extension: none for executables, `.dylib`, `.bundle`, `.o`
@@ -607,6 +687,87 @@ aquamarine         | Second slice        | 4*uint8  | `cf fa ed fe`, a complete 
 ...                | Rest of the file    |          |
 </pre>
 <p><a href="#java-class">Java class files</a> start with the same <code>ca fe ba be</code>, but there the next 4 bytes hold the class file version, at least 45, while a universal binary holds only a handful of slices. In universal static libraries the slices are <code>ar</code> archives starting with <code>!&lt;arch&gt;</code> instead of Mach-O files.</p>
+
+<h2 id="mp4">MP4</h2>
+<pre class="info">
+Extension: `.mp4`, `.m4a`, `.mov`, `.3gp`, `.heic`, `.avif`
+Creator: Apple, 1991, as QuickTime; standardized by ISO/IEC, 2001
+Software: FFmpeg, GPAC, Bento4
+Specification: ISO/IEC 14496-12; <a href="https://mp4ra.org/registered-types/brands" target="_blank" rel="noreferrer">registered brands at mp4ra.org</a>
+
+Byte-order: Big-endian
+</pre>
+<pre class="hexdump">
+000000206674797069736f6d00000200
+69736f6d69736f32617663316d703431
+000003036d6f6f760000006c6d766864
+</pre>
+<pre class="legend">
+                   | Field             | Type     | Description
+darkblue           | Box size          | 1*uint32 | Including size and type
+black              | Signature         | 4*char   | `ftyp`
+orange             | Major brand       | 4*char
+                                                    `isom` = ISO base media file
+                                                    `mp42` = MP4 version 2
+                                                    `qt  ` = QuickTime movie
+                                                    `M4A ` = MPEG-4 audio
+                                                    `heic` = HEIF image, HEVC-coded
+                                                    `avif` = AVIF image, AV1-coded
+gold               | Minor version     | 1*uint32 | Version of the major brand
+yellow             | Compatible brands | 16*char  | Specifications the file also conforms to
+greenyellow        | Box size          | 1*uint32 |
+lightskyblue       | Box type          | 4*char
+                                                    `moov` = Metadata: tracks, codecs, sample tables
+                                                    `mdat` = Media data
+                                                    `free` = Padding
+plum               | Box size          | 1*uint32 |
+thistle            | Box type          | 4*char   | `mvhd`, the movie header, first box inside `moov`
+...                | Rest of the file  |          | Time scale and duration, one `trak` box per track, then `mdat` with the media data
+</pre>
+<p>The whole file is a sequence of boxes, each with size and type, and boxes like <code>moov</code> contain further boxes. A size of 1 means a 64-bit size follows the type, and 0 means the box runs to the end of the file. The signature <code>ftyp</code> sits at byte 4, and the major brand tells MP4, MOV, HEIC and AVIF apart; old QuickTime files may start directly with <code>moov</code> or <code>mdat</code>. Here <code>moov</code> comes first because the file was written with <code>-movflags +faststart</code>, so playback can start before the download ends. The <a href="#jxl">JPEG XL</a> container uses the same boxes.</p>
+
+<h2 id="ole">OLE Compound File</h2>
+<pre class="info">
+Extension: `.doc`, `.xls`, `.ppt`, `.msi`, `.msg`
+Creator: Microsoft, OLE 2, 1993
+Software: Microsoft Office, Windows Installer, olefile
+Specification: <a href="https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-cfb/53989ce4-7b05-4f8d-829b-d08d6148375b" target="_blank" rel="noreferrer">[MS-CFB]</a>
+
+Byte-order: Little-endian, marked in the header
+</pre>
+<pre class="hexdump">
+d0cf11e0a1b11ae10000000000000000
+00000000000000003b000300feff0900
+06000000000000000000000001000000
+10000000000000000010000002000000
+01000000feffffff0000000000000000
+</pre>
+<pre class="legend">
+                   | Field                  | Type     | Description
+black              | Signature              | 8*uint8  | `d0 cf 11 e0 a1 b1 1a e1`
+-                  | Class ID               | 16*uint8 | Unused, all 0
+darkblue           | Minor version          | 1*uint16 | Should be 62, here 59 from LibreOffice
+orange             | Major version          | 1*uint16
+                                                          3 = 512-byte sectors
+                                                          4 = 4096-byte sectors
+gold               | Byte order             | 1*uint16 | `fe ff`, little-endian
+yellow             | Sector shift           | 1*uint16 | Sector size as a power of 2: 9 or 12
+greenyellow        | Mini sector shift      | 1*uint16 | 6, 64-byte mini sectors for small streams
+-                  | Reserved               | 6*uint8  |
+lightskyblue       | Directory sectors      | 1*uint32 | 0 in version 3
+plum               | FAT sectors            | 1*uint32 |
+thistle            | First directory sector | 1*uint32 |
+-                  | Transaction signature  | 1*uint32 | Unused, 0
+aquamarine         | Mini stream cutoff     | 1*uint32 | 4096, smaller streams are stored in mini sectors
+tomato             | First mini FAT sector  | 1*uint32 |
+lightsalmon        | Mini FAT sectors       | 1*uint32 |
+khaki              | First DIFAT sector     | 1*uint32
+                                                          0xfffffffe = None, end of chain
+pink               | DIFAT sectors          | 1*uint32 |
+palegreen          | DIFAT                  | 1*uint32 | First of 109 FAT sector numbers in the header
+...                | Rest of the file       |          | Rest of the DIFAT, then sectors: FAT, directory, streams
+</pre>
+<p>The format is a small FAT file system inside a file: sector <i>n</i> starts at byte (<i>n</i> + 1) × sector size, and the directory names the streams, e.g. <code>WordDocument</code> in .doc files. VBA macros sit in a <code>Macros</code> or <code>_VBA_PROJECT_CUR</code> storage, which is why malware analysis tools like olevba parse this format. The signature reads "docfile" in hex: <code>d0cf11e0</code>.</p>
 
 <h2 id="pdf">PDF</h2>
 <pre class="info">
@@ -732,6 +893,132 @@ tomato          | CRC                | 1*uint32 | CRC-32 of the chunk type and d
 lightsalmon  12 | End chunk          |          | `IEND`, always `00 00 00 00 49 45 4e 44 ae 42 60 82`
 </pre>
 
+<h2 id="rar">RAR</h2>
+<pre class="info">
+Extension: `.rar`
+Creator: Eugene Roshal, 1993; RAR 5.0 format, 2013
+Software: WinRAR, unrar
+Specification: <a href="https://www.rarlab.com/technote.htm" target="_blank" rel="noreferrer">RAR 5.0 archive format</a>
+
+Byte-order: Little-endian, most numbers are variable-length (vint)
+</pre>
+<pre class="hexdump">
+526172211a0701004d2336e50b010507
+0006010196cf8000d6454fcb2602030b
+e8ac000480d00120ceeb4ad680030008
+63616c632e6578650a03022be63724d2
+2be63724d261d8011d77565103050400
+</pre>
+<pre class="legend">
+                   | Field                 | Type     | Description
+black              | Signature             | 8*uint8
+                                                         52 61 72 21 1a 07 01 00 = RAR 5.0
+                                                         52 61 72 21 1a 07 00 = RAR 1.5 to 4.x, 7 bytes
+darkblue           | Header CRC            | 1*uint32 | CRC-32 of the rest of the header
+orange           1 | Header size           | vint     | From the next byte to the end of the header
+gold             1 | Header type           | vint
+                                                         1 = Main archive header
+                                                         2 = File
+                                                         3 = Service, e.g. comment or recovery record
+                                                         4 = Encryption
+                                                         5 = End of archive
+yellow           1 | Header flags          | vint     | Bit masks
+                                                         0x01 = Extra area present
+                                                         0x02 = Data area present
+                                                         0x04 = Skip if unknown
+greenyellow      1 | Extra area size       | vint     |
+lightskyblue     1 | Archive flags         | vint     | Bit masks
+                                                         0x01 = Volume
+                                                         0x02 = Volume number present
+                                                         0x04 = Solid
+                                                         0x08 = Recovery record present
+                                                         0x10 = Locked
+-                7 | Extra area            |          | Locator: offset of the quick open record
+darkblue           | Header CRC            | 1*uint32 |
+orange           1 | Header size           | vint     |
+gold             1 | Header type           | vint     | 2, file
+yellow           1 | Header flags          | vint     | Extra area and data area present
+greenyellow      1 | Extra area size       | vint     |
+plum             3 | Data size             | vint     | Compressed size of the file
+thistle          1 | File flags            | vint     | Bit masks
+                                                         0x01 = Directory
+                                                         0x02 = Modification time present
+                                                         0x04 = CRC-32 present
+aquamarine       3 | Unpacked size         | vint     |
+-                1 | Attributes            | vint     | Windows or Unix file attributes
+tomato             | File CRC              | 1*uint32 | CRC-32 of the unpacked file
+lightsalmon      2 | Compression info      | vint     | Bit-packed: version, solid flag, method (0 = store to 5 = best), dictionary size
+khaki            1 | Host OS               | vint
+                                                         0 = Windows
+                                                         1 = Unix
+pink             1 | Name length           | vint     |
+palegreen        8 | Name                  | n*char   | UTF-8, `/` as path separator
+...                | Rest of the archive   |          | Modification time, compressed data, further file headers, quick open record
+darkblue           | Header CRC            | 1*uint32 |
+orange           1 | Header size           | vint     |
+gold             1 | Header type           | vint     | 5, end of archive
+yellow           1 | Header flags          | vint     |
+wheat            1 | End of archive flags  | vint
+                                                         0x01 = More volumes follow
+</pre>
+<p>A vint stores 7 bits per byte, least significant first; a set top bit means another byte follows. RAR 4 archives use fixed-size block headers after their shorter signature: a 16-bit CRC, a type byte (<code>73</code> = archive header, <code>74</code> = file), flags and size. Self-extracting archives put an executable before the signature, so readers search for it.</p>
+
+<h2 id="sqlite">SQLite</h2>
+<pre class="info">
+Extension: `.sqlite`, `.sqlite3`, `.db`
+Creator: D. Richard Hipp, 2000; file format 3, 2004
+Software: SQLite, embedded e.g. in Firefox, Chrome, Android and iOS
+Specification: <a href="https://www.sqlite.org/fileformat.html" target="_blank" rel="noreferrer">Database File Format</a>
+
+Byte-order: Big-endian
+</pre>
+<pre class="hexdump">
+53514c69746520666f726d6174203300
+10000101004020200000000200000002
+00000000000000000000000100000004
+00000000000000000000000100000000
+00000000000000000000000000000000
+00000000000000000000000000000002
+002e8a120d000000010fda000fda0000
+</pre>
+<pre class="legend">
+                   | Field                   | Type     | Description
+black              | Signature               | 16*char  | `SQLite format 3` followed by a 0 byte
+darkblue           | Page size               | 1*uint16 | In bytes, a power of 2 from 512 to 32768
+                                                           1 = 65536
+orange             | Write version           | 1*uint8
+                                                           1 = Rollback journal
+                                                           2 = Write-ahead log (WAL)
+gold               | Read version            | 1*uint8  | Same values
+-                  | Reserved space          | 1*uint8  | At the end of each page, e.g. for encryption extensions
+-                  | Payload fractions       | 3*uint8  | Always 64, 32, 32
+yellow             | File change counter     | 1*uint32 |
+greenyellow        | Database size           | 1*uint32 | In pages
+lightskyblue       | First freelist page     | 1*uint32 | 0 = None
+plum               | Freelist pages          | 1*uint32 |
+thistle            | Schema cookie           | 1*uint32 | Incremented on every schema change
+aquamarine         | Schema format           | 1*uint32 | 1 to 4, current versions write 4
+-                  | Default page cache size | 1*uint32 |
+-                  | Largest root page       | 1*uint32 | Only in auto-vacuum mode, otherwise 0
+tomato             | Text encoding           | 1*uint32
+                                                           1 = UTF-8
+                                                           2 = UTF-16le
+                                                           3 = UTF-16be
+khaki              | User version            | 1*uint32 | Free for the application, `PRAGMA user_version`
+-                  | Incremental vacuum      | 1*uint32 |
+pink               | Application ID          | 1*uint32 | File format built on SQLite, `PRAGMA application_id`
+-                  | Reserved                | 20*uint8 |
+palegreen          | Version-valid-for       | 1*uint32 | Change counter when the version below was written
+wheat              | SQLite version          | 1*uint32 | X × 1000000 + Y × 1000 + Z, here 3050002 = 3.50.2
+lavender           | Page type               | 1*uint8  | Start of the B-tree page header of page 1
+                                                            2 = Interior index
+                                                            5 = Interior table
+                                                           10 = Leaf index
+                                                           13 = Leaf table
+...                | Rest of the file        |          | Rest of the page header, the `sqlite_schema` table, further pages
+</pre>
+<p>Page 1 holds the header and then the <code>sqlite_schema</code> table, which lists every table and index with its <code>CREATE</code> statement. Formats built on SQLite set the application ID, e.g. <code>47 50 4b 47</code> (<code>GPKG</code>) for GeoPackage. Deleted rows often stay in free pages and freeblocks until the database is vacuumed, which makes SQLite a common source in forensics.</p>
+
 <h2 id="tar">TAR</h2>
 <pre class="info">
 Extension: `.tar`
@@ -778,6 +1065,48 @@ darkblue           | Version           | 2*char
 ...                | Rest of the archive |        | Owner and group names, path prefix, file data in 512-byte blocks, two zero blocks at the end
 </pre>
 <p>Tar has no signature at the start: a file begins with its name. The <code>ustar</code> signature at byte 257 is the closest thing, and older tar files don't have it.</p>
+
+<h2 id="tiff">TIFF</h2>
+<pre class="info">
+Extension: `.tif`, `.tiff`, and formats built on TIFF, e.g. `.dng`, `.nef`, `.cr2`
+Creator: Aldus, 1986; now Adobe
+Software: libtiff
+Specification: <a href="https://www.itu.int/itudoc/itu-t/com16/tiff-fx/docs/tiff6.pdf" target="_blank" rel="noreferrer">TIFF 6.0</a>
+
+Byte-order: Given by the signature
+</pre>
+<pre class="hexdump">
+49492a00080000000a00000104000100
+00000200000001010400010000000200
+00000201030003000000860000000301
+08000800ff0000ff0000ff0000ff0000
+</pre>
+<pre class="legend">
+                   | Field            | Type     | Description
+black              | Signature        | 4*uint8
+                                                   49 49 2a 00 = `II`, little-endian
+                                                   4d 4d 00 2a = `MM`, big-endian
+darkblue           | First IFD offset | 1*uint32 | Image file directory, from the start of the file
+orange             | Number of entries | 1*uint16 | In this IFD
+gold               | Tag              | 1*uint16
+                                                   0x0100 = Image width
+                                                   0x0101 = Image height
+                                                   0x0103 = Compression
+                                                   0x0111 = Strip offsets, where the image data is
+                                                   0x8769 = Exif IFD offset
+yellow             | Field type       | 1*uint16
+                                                   1 = BYTE
+                                                   2 = ASCII
+                                                   3 = SHORT, uint16
+                                                   4 = LONG, uint32
+                                                   5 = RATIONAL, two LONGs
+greenyellow        | Count            | 1*uint32 | Number of values
+lightskyblue       | Value or offset  | 1*uint32 | The value itself if it fits into 4 bytes, otherwise its offset
+plum            12 | Second entry     |          | Image height: tag `0x0101`, LONG, 1 value, 2
+...                | Rest of the file |          | Further entries sorted by tag, offset of the next IFD (0 = none), values that didn't fit
+thistle         12 | Image data       |          | One strip, 4 red pixels of 3 bytes each
+</pre>
+<p>Each IFD ends with the offset of the next one, so a file can hold several images, e.g. fax pages or a thumbnail. BigTIFF, for files over 4 GiB, uses <code>2b</code> instead of <code>2a</code> and 64-bit offsets. The Exif block in <a href="#jpeg">JPEG</a> photos is a TIFF structure with the same header, and camera raw formats like DNG and NEF are TIFF files.</p>
 
 <h2 id="wav">WAV</h2>
 <pre class="info">
@@ -850,6 +1179,55 @@ plum               | Height     | 1*uint16 | Lower 14 bits; the upper 2 are a sc
 </pre>
 <p>The same RIFF layout as WAV, with a different form type.</p>
 
+<h2 id="xz">XZ</h2>
+<pre class="info">
+Extension: `.xz`, `.txz`
+Creator: Lasse Collin, Tukaani Project, 2009
+Software: XZ Utils, liblzma
+Specification: <a href="https://tukaani.org/xz/xz-file-format.txt" target="_blank" rel="noreferrer">The .xz File Format</a>
+
+Byte-order: Little-endian
+</pre>
+<pre class="hexdump">
+fd377a585a000004e6d6b44604c00703
+210116000000000000000000e2f35b0c
+01000268690a0000fb7be8e82a58434f
+00012303f09326071fb6f37d01000000
+0004595a
+</pre>
+<pre class="legend">
+                   | Field               | Type     | Description
+black              | Signature           | 6*uint8  | `fd 37 7a 58 5a 00`
+darkblue           | Stream flags        | 2*uint8  | Check type for the uncompressed data
+                                                       00 00 = None
+                                                       00 01 = CRC-32
+                                                       00 04 = CRC-64
+                                                       00 0a = SHA-256
+orange             | Stream header CRC   | 1*uint32 | CRC-32 of the stream flags
+gold               | Block header size   | 1*uint8  | (n + 1) × 4 bytes
+yellow             | Block flags         | 1*uint8  | Bit masks
+                                                       0x03 = Number of filters − 1
+                                                       0x40 = Compressed size present
+                                                       0x80 = Uncompressed size present
+greenyellow      1 | Compressed size     | vint     |
+lightskyblue     1 | Uncompressed size   | vint     |
+plum             1 | Filter ID           | vint
+                                                       0x03 = x86 branch converter
+                                                       0x21 = LZMA2
+thistle          2 | Filter properties   |          | Their size, then the LZMA2 dictionary size: `16` = 8 MiB
+-                  | Header padding      | 9*uint8  |
+aquamarine         | Block header CRC    | 1*uint32 |
+tomato           7 | Compressed data     |          | LZMA2 chunk, stored uncompressed here: `01`, size − 1, the data, `00` as end marker
+-                  | Block padding       | 1*uint8  | To a multiple of 4
+lightsalmon        | Check               | 1*uint64 | CRC-64 of the uncompressed data
+khaki            8 | Index               |          | Number of blocks, compressed and uncompressed size of each, padding, CRC-32
+pink               | Stream footer CRC   | 1*uint32 |
+palegreen          | Backward size       | 1*uint32 | Size of the index: (n + 1) × 4 bytes
+wheat              | Stream flags        | 2*uint8  | Copy of the header's
+black              | Footer magic        | 2*char   | `YZ`
+</pre>
+<p>A vint stores 7 bits per byte, least significant first; a set top bit means another byte follows. The footer gives the index size, so readers can find the index from the end and seek to any block, like with <a href="#zip">ZIP</a>. The 2024 backdoor in XZ Utils (CVE-2024-3094) was hidden in test files posing as corrupt .xz archives.</p>
+
 <h2 id="zip">ZIP</h2>
 <pre class="info">
 Extension: `.zip`, and formats built on ZIP, e.g. `.docx`, `.xlsx`, `.jar`, `.apk`, `.epub`
@@ -901,7 +1279,37 @@ pink               | Central directory size             | 1*uint32 |
 palegreen          | Central directory offset           | 1*uint32 | From the start of the file
 wheat              | Comment length                     | 1*uint16 | Followed by the comment, usually empty
 </pre>
-<p>Readers find the end of central directory record by scanning backwards from the end of the file for its signature, so data can be prepended to a ZIP, e.g. in self-extracting archives.</p>
+<p>Readers find the end of central directory record by scanning backwards from the end of the file for its signature, so data can be prepended to a ZIP, e.g. in self-extracting archives. DOCX, XLSX, JAR, APK and EPUB are ZIP files, told apart by the files inside. EPUB and OpenDocument store an uncompressed file named <code>mimetype</code> first, so its content, e.g. <code>application/epub+zip</code>, appears at byte 38 and works as a second signature.</p>
+<h2 id="zstd">Zstandard</h2>
+<pre class="info">
+Extension: `.zst`, `.tzst`
+Creator: Yann Collet, Facebook, 2016
+Software: zstd, libzstd
+Specification: <a href="https://www.rfc-editor.org/rfc/rfc8878" target="_blank" rel="noreferrer">RFC 8878</a>
+
+Byte-order: Little-endian
+</pre>
+<pre class="hexdump">
+28b52ffd240319000068690a343d5092
+</pre>
+<pre class="legend">
+                   | Field                   | Type     | Description
+black              | Signature               | 4*uint8  | `28 b5 2f fd`
+darkblue           | Frame header descriptor | 1*uint8  | Bit masks
+                                                           0xc0 = Content size field: 0 (1 if single segment), 2, 4 or 8 bytes
+                                                           0x20 = Single segment, no window descriptor
+                                                           0x04 = Checksum at the end
+                                                           0x03 = Dictionary ID field: 0, 1, 2 or 4 bytes
+orange             | Content size            | 1*uint8  | Uncompressed size
+gold               | Block header            | 3*uint8  | Bit-packed, little-endian
+                                                           0x000001 = Last block
+                                                           0x000006 = Block type: raw, RLE, compressed
+                                                           0xfffff8 = Block size
+yellow           3 | Block data              |          | Stored raw here, as `hi\n`
+tomato             | Checksum                | 1*uint32 | Lower 32 bits of the XXH64 hash of the content
+</pre>
+<p>A .zst file can hold several frames back to back, like <a href="#gzip">gzip</a> members. Skippable frames, with signatures <code>50 2a 4d 18</code> to <code>5f 2a 4d 18</code>, carry metadata that decoders ignore.</p>
+
                 </div>
             </main>
         </div>
@@ -1060,6 +1468,7 @@ function renderDump(el, fields) {
     el.innerHTML = [...errors.map(e => `<span class="error">${esc(e)}</span>`), ...lines].join('\n');
 }
 
+document.querySelector('h1').append(` (${document.querySelectorAll('h2').length})`);
 for (const el of document.querySelectorAll('pre.info')) {
     renderInfo(el);
 }
