@@ -5,7 +5,7 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>huebi.dev - File Signatures</title>
-        <meta name="description" content="Annotated hex dumps of common file formats: signatures, header fields and byte order of 7Z, ELF, JPEG, LNK, MP4, PDF, PE, PNG, RAR, SQLite, ZIP and more.">
+        <meta name="description" content="File signatures of common file formats.">
         <link rel="icon" href="favicon.svg" type="image/svg+xml">
         <link rel="stylesheet" href="style.css">
         <script src="script.js" defer></script>
@@ -197,12 +197,62 @@ lightskyblue    82 | Header             |          | File list and compression s
 </pre>
 <p>The header sits at the end of the archive, so 7-Zip can write the file data first and add the file list once it's complete.</p>
 
+<h2 id="bmp">BMP</h2>
+<pre class="info">
+Extension: `.bmp`, `.dib`
+Creator: Microsoft, 1987
+Software: Windows, ImageMagick, GIMP
+Specification: <a href="https://learn.microsoft.com/en-us/windows/win32/gdi/bitmap-storage" target="_blank" rel="noreferrer">Bitmap Storage</a>
+
+Byte-order: Little-endian
+</pre>
+<pre class="hexdump">
+424d4600000000000000360000002800
+00000200000002000000010018000000
+00001000000000000000000000000000
+0000000000000000ff0000ff00000000
+ff0000ff0000
+</pre>
+<pre class="legend">
+                   | Field                 | Spec name                    | Type     | Description
+black              | Signature             | `bfType`                     | 2*char   | `BM`
+darkblue           | File size             | `bfSize`                     | 1*uint32 | In bytes
+-                  | Reserved              | `bfReserved1`, `bfReserved2` | 2*uint16 |
+orange             | Pixel data offset     | `bfOffBits`                  | 1*uint32 | From the start of the file
+gold               | Header size           | `biSize`                     | 1*uint32 | Tells which header version follows
+                                                                                       12 = `BITMAPCOREHEADER`, OS/2
+                                                                                       40 = `BITMAPINFOHEADER`
+                                                                                       108 = `BITMAPV4HEADER`, adds color masks and color space
+                                                                                       124 = `BITMAPV5HEADER`, adds an ICC profile
+yellow             | Width                 | `biWidth`                    | 1*int32  | In pixels
+greenyellow        | Height                | `biHeight`                   | 1*int32  | In pixels; positive means the rows are stored bottom-up, negative top-down
+-                  | Planes                | `biPlanes`                   | 1*uint16 | Always 1
+lightskyblue       | Bits per pixel        | `biBitCount`                 | 1*uint16 | 1, 4 or 8 with a color table; 16, 24 or 32
+plum               | Compression           | `biCompression`              | 1*uint32
+                                                                                       0 = `BI_RGB`, none
+                                                                                       1 = `BI_RLE8`
+                                                                                       2 = `BI_RLE4`
+                                                                                       3 = `BI_BITFIELDS`, color masks
+                                                                                       4 = `BI_JPEG`
+                                                                                       5 = `BI_PNG`
+thistle            | Image size            | `biSizeImage`                | 1*uint32 | In bytes, may be 0 for `BI_RGB`
+aquamarine         | Horizontal resolution | `biXPelsPerMeter`            | 1*int32  | Pixels per meter
+tomato             | Vertical resolution   | `biYPelsPerMeter`            | 1*int32  | Pixels per meter
+lightsalmon        | Colors used           | `biClrUsed`                  | 1*uint32 | Color table entries, 0 = all for the bit depth
+khaki              | Important colors      | `biClrImportant`             | 1*uint32 | 0 = all
+pink               | Bottom row            |                              | 6*uint8  | 2 pixels in BGR order, `00 00 ff` is red
+-                  | Padding               |                              | 2*uint8  | Rows are padded to a multiple of 4 bytes
+palegreen          | Top row               |                              | 6*uint8  |
+-                  | Padding               |                              | 2*uint8  |
+</pre>
+<p>Without the 14-byte file header the same structure is a DIB, the form used inside <a href="#ico">ICO</a> files and on the Windows clipboard. With 8 bits per pixel or less, a color table of 4 bytes per entry (blue, green, red, 0) follows the header.</p>
+
 <h2 id="bzip2">BZIP2</h2>
 <pre class="info">
 Extension: `.bz2`, `.tbz2`
 Creator: Julian Seward, 1996
 Software: bzip2, libbzip2
-Specification: none official; <a href="https://github.com/dsnet/compress/blob/master/doc/bzip2-format.pdf" target="_blank" rel="noreferrer">unofficial description by Joe Tsai</a>
+Specification: none, described by <a href="https://github.com/dsnet/compress/blob/master/doc/bzip2-format.pdf" target="_blank" rel="noreferrer">Joe Tsai</a>
 
 Byte-order: Big-endian, the compressed data is a bit stream, most significant bit first
 </pre>
@@ -222,10 +272,52 @@ yellow             | Block CRC   | 1*uint32 | CRC-32 of the uncompressed block
 </pre>
 <p>The block magic is π in BCD, and the end-of-stream marker <code>17 72 45 38 50 90</code> is √π. The marker is not byte-aligned: here it starts in the middle of byte <code>0x1d</code>, as <code>61 77 24 53 85 09 01</code>.</p>
 
+<h2 id="e01">E01</h2>
+<pre class="info">
+Extension: `.E01`, continued as `.E02` … `.E99`, `.EAA` …; `.L01` for logical evidence
+Creator: Guidance Software, 1998; based on ASR Data's Expert Witness format
+Software: EnCase, FTK Imager, libewf
+Specification: none, reverse-engineered by <a href="https://github.com/libyal/libewf/blob/main/documentation/Expert%20Witness%20Compression%20Format%20(EWF).asciidoc" target="_blank" rel="noreferrer">libewf</a>
+
+Byte-order: Little-endian
+</pre>
+<pre class="hexdump">
+455646090d0aff000101000000686561
+646572320000000000000000001f0100
+00000000001201000000000000000000
+00000000000000000000000000000000
+00000000000000000000000000000000
+0000000000cf0221bf780175d0416ec2
+</pre>
+<pre class="legend">
+                   | Field               | Type     | Description
+black              | Signature           | 8*uint8
+                                                      45 56 46 09 0d 0a ff 00 = E01, disk image
+                                                      4c 56 46 09 0d 0a ff 00 = L01, logical evidence
+darkblue           | Fields start        | 1*uint8  | 1
+orange             | Segment number      | 1*uint16 | Counts the segment files from 1
+gold               | Fields end          | 1*uint16 | 0
+yellow             | Section type        | 16*char
+                                                      `header2` = Case data, UTF-16
+                                                      `header` = Case data, ASCII
+                                                      `volume` = Media size and chunk size
+                                                      `sectors` = Media data
+                                                      `table` = Offsets of the chunks
+                                                      `hash` = MD5 of the media
+                                                      `next` = Last section, more segments follow
+                                                      `done` = Last section of the last segment
+greenyellow        | Next section offset | 1*uint64 | From the start of the segment file
+lightskyblue       | Section size        | 1*uint64 | Including this 76-byte descriptor
+-                  | Padding             | 40*uint8 |
+plum               | Checksum            | 1*uint32 | Adler-32 of the descriptor before this field
+...                | Rest of the file    |          | zlib-compressed case data, then further sections
+</pre>
+<p>The file is a chain of sections, each starting with a descriptor that points to the next. Case number, examiner, notes and acquisition dates are tab-separated text in the zlib-compressed <code>header</code> and <code>header2</code> sections. The media data is split into chunks, usually 32 KiB, each either zlib-compressed or stored with an Adler-32. Every segment file starts with the same 13 bytes, only the segment number counts up. EnCase 7 introduced Ex01 with the signature <code>45 56 46 32 0d 0a 81 00</code> (<code>EVF2</code>) and a different layout.</p>
+
 <h2 id="elf">ELF</h2>
 <pre class="info">
 Extension: none for executables, `.so`, `.o`
-Creator: Unix System Laboratories, System V Release 4, 1989
+Creator: Unix System Laboratories, 1989
 Software: Linux, BSD, GNU Binutils, LLVM
 Specification: <a href="https://www.sco.com/developers/gabi/latest/ch4.eheader.html" target="_blank" rel="noreferrer">System V ABI, ELF header</a>
 
@@ -277,7 +369,47 @@ peachpuff          | Section header count      | 1*uint16 |
 powderblue         | Section name table index  | 1*uint16 | Section that holds the section names
 ...                | Headers, code and data    |          | Program headers (segments to load), sections and the section header table
 </pre>
-<p>The 32-bit variant uses 4-byte addresses and offsets, so its header is 52 bytes and every field after the version moves. Executables, shared libraries, object files and core dumps share the format; the type field tells them apart.</p>
+<p>The 32-bit variant uses 4-byte addresses and offsets, so its header is 52 bytes and every field after the entry point moves. Executables, shared libraries, object files and core dumps share the format; the type field tells them apart.</p>
+
+<h2 id="flac">FLAC</h2>
+<pre class="info">
+Extension: `.flac`
+Creator: Josh Coalson, 2001
+Software: libFLAC, FFmpeg
+Specification: <a href="https://www.rfc-editor.org/rfc/rfc9639" target="_blank" rel="noreferrer">RFC 9639</a>
+
+Byte-order: Big-endian
+</pre>
+<pre class="hexdump">
+664c614300000022120012000004b500
+04b50ac440f00000113a970a8602eaca
+9fdde598307ea787674b0400000e0600
+</pre>
+<pre class="legend">
+                   | Field             | Type     | Description
+black              | Signature         | 4*char   | `fLaC`
+darkblue           | Block type        | 1*uint8  | Top bit set on the last metadata block
+                                                     0 = Stream info, always first
+                                                     1 = Padding
+                                                     3 = Seek table
+                                                     4 = Vorbis comment, the tags
+                                                     6 = Picture, e.g. cover art
+orange           3 | Block length      | 1*uint24 | 34
+gold               | Min block size    | 1*uint16 | In samples
+yellow             | Max block size    | 1*uint16 | Equal to the minimum for a fixed block size
+greenyellow      3 | Min frame size    | 1*uint24 | In bytes, 0 if unknown
+lightskyblue     3 | Max frame size    | 1*uint24 | In bytes, 0 if unknown
+plum               | Stream format     | 8*uint8  | Bit-packed
+                                                     20 bits = Sample rate in Hz, here 44100
+                                                     3 bits = Channels − 1
+                                                     5 bits = Bits per sample − 1
+                                                     36 bits = Total samples per channel, 0 if unknown
+thistle            | MD5               | 16*uint8 | Of the decoded audio, to verify decoding
+darkblue           | Block type        | 1*uint8  | 4, Vorbis comment
+orange           3 | Block length      | 1*uint24 | 14
+...                | Rest of the file  |          | Vendor string and tags, padding block (`81`, last), then audio frames starting with `ff f8`
+</pre>
+<p>Every metadata block has this 4-byte header, so a tag editor can grow the tags into the padding without rewriting the audio. Some taggers put an ID3v2 tag (<code>ID3</code>) before <code>fLaC</code>, and decoders skip it. FLAC streams in Ogg start with the packet <code>7f FLAC</code>, followed by the same <code>fLaC</code> and stream info.</p>
 
 <h2 id="gif">GIF</h2>
 <pre class="info">
@@ -394,6 +526,88 @@ darkblue           | Version           | 1*uint8
 ...                | Masked payload    |         | <a href="#gzip">gzip</a> stream XORed with an xorshift64* keystream, seed `0x2515606b4a7791cd`
 </pre>
 
+<h2 id="icns">ICNS</h2>
+<pre class="info">
+Extension: `.icns`
+Creator: Apple, 1998
+Software: macOS, iconutil, Xcode
+Specification: none, described on <a href="https://en.wikipedia.org/wiki/Apple_Icon_Image_format" target="_blank" rel="noreferrer">Wikipedia</a>
+
+Byte-order: Big-endian
+</pre>
+<pre class="hexdump">
+69636e730000347d544f432000000048
+696330370000018e696330380000035e
+696330390000089e6963313000001961
+696331310000007069633132000000d6
+696331330000035e696331340000089e
+696330370000018e89504e470d0a1a0a
+</pre>
+<pre class="legend">
+                   | Field            | Type     | Description
+black              | Signature        | 4*char   | `icns`
+darkblue           | File size        | 1*uint32 | In bytes
+orange             | Entry type       | 4*char   | `TOC `, table of contents
+gold               | Entry size       | 1*uint32 | Including this 8-byte header
+yellow             | Listed type      | 4*char   | `ic07`
+greenyellow        | Listed size      | 1*uint32 |
+-               56 | Further listings |          | 7 more types with their sizes
+orange             | Entry type       | 4*char
+                                                   `ic07` = 128 × 128
+                                                   `ic08` = 256 × 256
+                                                   `ic09` = 512 × 512
+                                                   `ic10` = 1024 × 1024, or 512 × 512 @2x
+                                                   `ic11` = 16 × 16 @2x
+                                                   `ic12` = 32 × 32 @2x
+                                                   `ic13` = 128 × 128 @2x
+                                                   `ic14` = 256 × 256 @2x
+gold               | Entry size       | 1*uint32 |
+lightskyblue       | Image data       | 8*uint8  | `89 50 4e 47 0d 0a 1a 0a`, a complete PNG
+...                | Rest of the file |          | The other entries
+</pre>
+<p>Every entry starts with its type and its size, so readers can skip types they don't know. The types from <code>ic07</code> on hold a complete <a href="#png">PNG</a> or <a href="#jp2">JPEG 2000</a> image. Older types like <code>is32</code> and <code>il32</code> hold RLE-compressed RGB, with the 8-bit mask in a separate entry such as <code>s8mk</code> or <code>l8mk</code>.</p>
+
+<h2 id="ico">ICO</h2>
+<pre class="info">
+Extension: `.ico`, `.cur`
+Creator: Microsoft, 1990
+Software: Windows, ImageMagick, GIMP
+Specification: <a href="https://learn.microsoft.com/en-us/previous-versions/ms997538(v=msdn.10)" target="_blank" rel="noreferrer">Icons in Win32</a>
+
+Byte-order: Little-endian
+</pre>
+<pre class="hexdump">
+00000100020010100000010020006804
+00002600000000000000010020002820
+04008e04000028000000100000002000
+00000100200000000000000400000000
+</pre>
+<pre class="legend">
+                   | Field            | Spec name              | Type     | Description
+black              | Signature        | `idReserved`, `idType` | 4*uint8
+                                                                            00 00 01 00 = Icon
+                                                                            00 00 02 00 = Cursor
+darkblue           | Image count      | `idCount`              | 1*uint16 |
+orange             | Width            | `bWidth`               | 1*uint8  | In pixels, 0 = 256
+gold               | Height           | `bHeight`              | 1*uint8  | In pixels, 0 = 256
+yellow             | Color count      | `bColorCount`          | 1*uint8  | 0 for 256 colors or more
+-                  | Reserved         | `bReserved`            | 1*uint8  |
+greenyellow        | Planes           | `wPlanes`              | 1*uint16 | In cursors the hotspot x coordinate
+lightskyblue       | Bits per pixel   | `wBitCount`            | 1*uint16 | In cursors the hotspot y coordinate
+plum               | Image size       | `dwBytesInRes`         | 1*uint32 | In bytes
+thistle            | Image offset     | `dwImageOffset`        | 1*uint32 | From the start of the file
+aquamarine      16 | Second entry     |                        |          | 256 × 256 (width and height 0), 32 bits, 270376 bytes at offset 1166
+tomato             | Header size      | `biSize`               | 1*uint32 | 40, a <a href="#bmp">BMP</a> info header; PNG images start with `89 50 4e 47` here instead
+lightsalmon        | Width            | `biWidth`              | 1*int32  | 16
+khaki              | Height           | `biHeight`             | 1*int32  | 32, twice the icon height: the image, then the AND mask
+-                  | Planes           | `biPlanes`             | 1*uint16 | 1
+pink               | Bits per pixel   | `biBitCount`           | 1*uint16 | 32
+palegreen          | Compression      | `biCompression`        | 1*uint32 | 0, none
+wheat              | Image size       | `biSizeImage`          | 1*uint32 |
+...                | Rest of the file |                        |          | Pixels bottom-up, the 1-bit AND mask, then the second image
+</pre>
+<p>Each image is either a BMP without its 14-byte file header or, since Windows Vista, a complete <a href="#png">PNG</a>, which is common for 256 × 256. The 1-bit AND mask after the pixels marks transparent pixels, which is why the BMP height is doubled. Because the signature starts with two zero bytes, it is weak on its own; a count above 0 and plausible entries confirm it.</p>
+
 <h2 id="iso9660">ISO 9660</h2>
 <pre class="info">
 Extension: `.iso`
@@ -429,6 +643,44 @@ greenyellow        | Volume space size      | 2*uint32 | Number of sectors, litt
 ...                | Rest of the image      |          | Further volume descriptors, path tables, directories and file data
 </pre>
 <p>The signature sits at byte 32769 (<code>0x8001</code>), so tools that only check the first bytes miss it. Hybrid images, e.g. Linux installers, put a boot sector into the system area so the same file also boots from a USB stick.</p>
+
+<h2 id="isobmff">ISO Base Media File</h2>
+<pre class="info">
+Extension: `.mp4`, `.m4a`, `.mov`, `.3gp`, `.heic`, `.avif`
+Creator: Apple, 1991, as QuickTime; standardized by ISO/IEC, 2001
+Software: FFmpeg, GPAC, Bento4
+Specification: ISO/IEC 14496-12; <a href="https://mp4ra.org/registered-types/brands" target="_blank" rel="noreferrer">registered brands at mp4ra.org</a>
+
+Byte-order: Big-endian
+</pre>
+<pre class="hexdump">
+000000206674797069736f6d00000200
+69736f6d69736f32617663316d703431
+000003036d6f6f760000006c6d766864
+</pre>
+<pre class="legend">
+                   | Field             | Type     | Description
+darkblue           | Box size          | 1*uint32 | Including size and type
+black              | Signature         | 4*char   | `ftyp`
+orange             | Major brand       | 4*char
+                                                    `isom` = ISO base media file
+                                                    `mp42` = MP4 version 2
+                                                    `qt  ` = QuickTime movie
+                                                    `M4A ` = MPEG-4 audio
+                                                    `heic` = HEIF image, HEVC-coded
+                                                    `avif` = AVIF image, AV1-coded
+gold               | Minor version     | 1*uint32 | Version of the major brand
+yellow             | Compatible brands | 16*char  | Specifications the file also conforms to
+greenyellow        | Box size          | 1*uint32 |
+lightskyblue       | Box type          | 4*char
+                                                    `moov` = Metadata: tracks, codecs, sample tables
+                                                    `mdat` = Media data
+                                                    `free` = Padding
+plum               | Box size          | 1*uint32 |
+thistle            | Box type          | 4*char   | `mvhd`, the movie header, first box inside `moov`
+...                | Rest of the file  |          | Time scale and duration, one `trak` box per track, then `mdat` with the media data
+</pre>
+<p>The whole file is a sequence of boxes, each with size and type, and boxes like <code>moov</code> contain further boxes. A size of 1 means a 64-bit size follows the type, and 0 means the box runs to the end of the file. The signature <code>ftyp</code> sits at byte 4, and the major brand tells MP4, MOV, HEIC and AVIF apart; old QuickTime files may start directly with <code>moov</code> or <code>mdat</code>. Here <code>moov</code> comes first because the file was written with <code>-movflags +faststart</code>, so playback can start before the download ends. The <a href="#jxl">JPEG XL</a> container uses the same boxes.</p>
 
 <h2 id="java-class">Java Class</h2>
 <pre class="info">
@@ -511,6 +763,67 @@ tomato             | End of image (EOI)    | 2*uint8  | `ff d9`
 </pre>
 <p>Every marker is <code>ff</code> followed by a type byte. Inside the compressed data a literal <code>ff</code> is written as <code>ff 00</code>, so markers can be found by scanning.</p>
 
+<h2 id="jp2">JPEG 2000</h2>
+<pre class="info">
+Extension: `.jp2`, `.jpx`, `.jpf`; `.j2k`, `.j2c` for a bare codestream
+Creator: Joint Photographic Experts Group, 2000
+Software: OpenJPEG, Kakadu, Grok
+Specification: <a href="https://www.itu.int/rec/T-REC-T.800" target="_blank" rel="noreferrer">ITU-T T.800</a>, identical to ISO/IEC 15444-1
+
+Byte-order: Big-endian
+</pre>
+<pre class="hexdump">
+0000000c6a5020200d0a870a00000014
+667479706a703220000000006a703220
+0000002d6a7032680000001669686472
+00000008000000080003070700000000
+000f636f6c7201000000000010000000
+9f6a703263ff4fff51002f0000000000
+</pre>
+<pre class="legend">
+                   | Field                 | Type     | Description
+black              | Signature box         | 12*uint8
+                                                        00 00 00 0c = Box size, 12
+                                                        6a 50 20 20 = Box type `jP  `
+                                                        0d 0a 87 0a = CR LF, non-ASCII byte, LF: detects transfer corruption
+darkblue           | Box size              | 1*uint32 | 20
+orange             | Box type              | 4*char   | `ftyp`, file type
+gold               | Brand                 | 4*char
+                                                        `jp2 ` = JP2
+                                                        `jpx ` = JPX, extended
+                                                        `jpm ` = JPM, compound documents
+yellow             | Minor version         | 1*uint32 | 0
+greenyellow        | Compatible brand      | 4*char   | `jp2 `
+darkblue           | Box size              | 1*uint32 | 45
+orange             | Box type              | 4*char   | `jp2h`, JP2 header, holds the next two boxes
+darkblue           | Box size              | 1*uint32 | 22
+orange             | Box type              | 4*char   | `ihdr`, image header
+lightskyblue       | Height                | 1*uint32 | In pixels
+plum               | Width                 | 1*uint32 | In pixels
+thistle            | Components            | 1*uint16 | 3 for RGB
+aquamarine         | Bits per component    | 1*uint8  | Bit depth − 1, top bit set if signed; `ff` if the components differ
+-                  | Compression type      | 1*uint8  | Always 7
+-                  | Colourspace unknown   | 1*uint8  |
+-                  | Intellectual property | 1*uint8  | 1 if an IPR box follows
+darkblue           | Box size              | 1*uint32 | 15
+orange             | Box type              | 4*char   | `colr`, colour specification
+tomato             | Method                | 1*uint8
+                                                        1 = Enumerated colourspace
+                                                        2 = ICC profile
+-                  | Precedence            | 1*uint8  |
+-                  | Approximation         | 1*uint8  |
+lightsalmon        | Colourspace           | 1*uint32
+                                                        16 = sRGB
+                                                        17 = Greyscale
+                                                        18 = sYCC
+darkblue           | Box size              | 1*uint32 | 159, the rest of the file
+orange             | Box type              | 4*char   | `jp2c`, contiguous codestream
+khaki              | Codestream signature  | 2*uint8  | `ff 4f`, start of codestream
+pink               | Image and tile size   | 2*uint8  | `ff 51`, marker of the segment that follows
+...                | Rest of the file      |          | Image and tile sizes, coding style (`ff 52`), quantization (`ff 5c`), tiles (`ff 90`), end of codestream (`ff d9`)
+</pre>
+<p>The boxes have the same layout as in <a href="#isobmff">ISO BMFF</a>, and <a href="#jxl">JPEG XL</a> later copied the signature box. A bare codestream starts directly with <code>ff 4f ff 51</code>. JPEG 2000 images appear in PDF (<code>JPXDecode</code>), DICOM medical images, digital cinema packages and <a href="#icns">ICNS</a> icons.</p>
+
 <h2 id="jxl">JPEG XL</h2>
 <pre class="info">
 Extension: `.jxl`
@@ -548,7 +861,7 @@ tomato             | Codestream signature | 2*uint8  | `ff 0a`
 <h2 id="lnk">LNK</h2>
 <pre class="info">
 Extension: `.lnk`
-Creator: Microsoft, Windows 95, 1995
+Creator: Microsoft, 1995
 Software: Windows Explorer
 Specification: <a href="https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-shllink/16cb4ca1-9339-4d0c-a68d-bf1d6cc0f943" target="_blank" rel="noreferrer">[MS-SHLLINK]</a>
 
@@ -688,48 +1001,139 @@ aquamarine         | Second slice        | 4*uint8  | `cf fa ed fe`, a complete 
 </pre>
 <p><a href="#java-class">Java class files</a> start with the same <code>ca fe ba be</code>, but there the next 4 bytes hold the class file version, at least 45, while a universal binary holds only a handful of slices. In universal static libraries the slices are <code>ar</code> archives starting with <code>!&lt;arch&gt;</code> instead of Mach-O files.</p>
 
-<h2 id="mp4">MP4</h2>
+<h2 id="matroska">Matroska</h2>
 <pre class="info">
-Extension: `.mp4`, `.m4a`, `.mov`, `.3gp`, `.heic`, `.avif`
-Creator: Apple, 1991, as QuickTime; standardized by ISO/IEC, 2001
-Software: FFmpeg, GPAC, Bento4
-Specification: ISO/IEC 14496-12; <a href="https://mp4ra.org/registered-types/brands" target="_blank" rel="noreferrer">registered brands at mp4ra.org</a>
+Extension: `.mkv`, `.mka`, `.mks`, `.webm`
+Creator: Steve Lhomme, 2002; WebM by Google, 2010
+Software: FFmpeg, MKVToolNix, libwebm
+Specification: <a href="https://www.rfc-editor.org/rfc/rfc9559" target="_blank" rel="noreferrer">RFC 9559</a>, built on EBML, <a href="https://www.rfc-editor.org/rfc/rfc8794" target="_blank" rel="noreferrer">RFC 8794</a>
+
+Byte-order: Big-endian, IDs and sizes are variable-length (vint)
+</pre>
+<pre class="hexdump">
+1a45dfa3a34286810142f7810142f281
+0442f381084282886d6174726f736b61
+42878104428581021853806701000000
+00000213114d9b74c0bf84f827e8b34d
+</pre>
+<pre class="legend">
+                   | Field                  | Type     | Description
+black              | Signature              | 4*uint8  | `1a 45 df a3`
+darkblue         1 | EBML header size       | vint     | 35
+orange           4 | EBML version           | element  | ID `42 86`, size `81` (1 byte), value 1
+gold             4 | EBML read version      | element  | ID `42 f7`, size `81` (1 byte), value 1
+yellow           4 | Max ID length          | element  | ID `42 f2`, size `81` (1 byte), value 4: IDs are at most 4 bytes
+greenyellow      4 | Max size length        | element  | ID `42 f3`, size `81` (1 byte), value 8: sizes are at most 8 bytes
+lightskyblue     2 | Doc type ID            | vint     | `42 82`
+plum             1 | Doc type size          | vint     | 8
+black              | Doc type               | 8*char   | Second part of the signature
+                                                          `matroska` = Matroska
+                                                          `webm` = WebM
+thistle          4 | Doc type version       | element  | ID `42 87`, size `81` (1 byte), value 4
+aquamarine       4 | Doc type read version  | element  | ID `42 85`, size `81` (1 byte), value 2: oldest version a reader must support
+tomato             | Segment ID             | 4*uint8  | `18 53 80 67`, holds everything else
+lightsalmon      8 | Segment size           | vint     | 531, the rest of the file
+khaki              | First element ID       | 4*uint8  | `11 4d 9b 74`, SeekHead: offsets of the top-level elements
+pink             1 | First element size     | vint     | 64
+...                | Rest of the file       |          | Segment info, tracks, then clusters with the frames, cues for seeking
+</pre>
+<p>Matroska is EBML, a binary XML: every element is an ID, a size and the data, and elements like the segment contain further elements. IDs and sizes are vints whose leading zero bits give the length: <code>1xxxxxxx</code> is one byte, <code>01xxxxxx xxxxxxxx</code> two, up to eight. Sizes drop that marker bit, so <code>81</code> is 1, <code>a3</code> is 35 and <code>01 00 00 00 00 00 02 13</code> is 531; IDs keep it, which is why <code>1a 45 df a3</code> is four bytes long. A size of all ones means unknown, used when streaming live. WebM is Matroska restricted to VP8, VP9 and AV1 video with Vorbis and Opus audio, and differs in the header only by its doc type.</p>
+
+<h2 id="mp3">MP3</h2>
+<pre class="info">
+Extension: `.mp3`
+Creator: Fraunhofer IIS, 1993; ID3v2 tags by Martin Nilsson, 1998
+Software: LAME, FFmpeg, mpg123
+Specification: ISO/IEC 11172-3, paid; <a href="https://id3.org/id3v2.4.0-structure" target="_blank" rel="noreferrer">ID3v2.4 at id3.org</a>
 
 Byte-order: Big-endian
 </pre>
 <pre class="hexdump">
-000000206674797069736f6d00000200
-69736f6d69736f32617663316d703431
-000003036d6f6f760000006c6d766864
+49443304000000000032544954320000
+000600000353696e6500545353450000
+000e0000034c61766636312e372e3130
+330000000000000000000000fffb9000
 </pre>
 <pre class="legend">
-                   | Field             | Type     | Description
-darkblue           | Box size          | 1*uint32 | Including size and type
-black              | Signature         | 4*char   | `ftyp`
-orange             | Major brand       | 4*char
-                                                    `isom` = ISO base media file
-                                                    `mp42` = MP4 version 2
-                                                    `qt  ` = QuickTime movie
-                                                    `M4A ` = MPEG-4 audio
-                                                    `heic` = HEIF image, HEVC-coded
-                                                    `avif` = AVIF image, AV1-coded
-gold               | Minor version     | 1*uint32 | Version of the major brand
-yellow             | Compatible brands | 16*char  | Specifications the file also conforms to
-greenyellow        | Box size          | 1*uint32 |
-lightskyblue       | Box type          | 4*char
-                                                    `moov` = Metadata: tracks, codecs, sample tables
-                                                    `mdat` = Media data
-                                                    `free` = Padding
-plum               | Box size          | 1*uint32 |
-thistle            | Box type          | 4*char   | `mvhd`, the movie header, first box inside `moov`
-...                | Rest of the file  |          | Time scale and duration, one `trak` box per track, then `mdat` with the media data
+                   | Field                       | Type      | Description
+black              | Signature                   | 3*char    | `ID3`
+darkblue           | Tag version                 | 2*uint8
+                                                                03 00 = ID3v2.3
+                                                                04 00 = ID3v2.4
+orange             | Tag flags                   | 1*uint8   | Bit masks
+                                                                0x80 = Unsynchronisation
+                                                                0x40 = Extended header follows
+                                                                0x10 = Footer present
+gold             4 | Tag size                    | synchsafe | Excluding this 10-byte header; 7 bits per byte, the top bit always 0
+yellow             | Frame ID                    | 4*char
+                                                                `TIT2` = Title
+                                                                `TPE1` = Artist
+                                                                `TALB` = Album
+                                                                `APIC` = Picture, e.g. cover art
+greenyellow      4 | Frame size                  | synchsafe | Excluding this 10-byte frame header; a plain uint32 in ID3v2.3
+lightskyblue       | Frame flags                 | 2*uint8   |
+plum               | Text encoding               | 1*uint8
+                                                                0 = ISO-8859-1
+                                                                1 = UTF-16 with BOM
+                                                                2 = UTF-16BE
+                                                                3 = UTF-8
+thistle            | Text                        | 5*char    | `Sine` followed by a 0 byte
+-               34 | Further frames and padding  |           | `TSSE` with the encoder, then 0 bytes
+black              | Frame sync                  | 2*uint8
+                                                                ff fb = MPEG-1 Layer III
+                                                                ff fa = MPEG-1 Layer III with CRC
+                                                                ff f3 = MPEG-2 Layer III, lower sample rates
+                                                                ff e3 = MPEG-2.5 Layer III
+aquamarine         | Frame format                | 2*uint8   | Bit-packed: bitrate index, sample rate, padding, channel mode, copyright
+...                | Rest of the file            |           | Frame data, often an `Info` or `Xing` header with frame count and seek table, then the audio frames; optionally an ID3v1 tag `TAG` in the last 128 bytes
 </pre>
-<p>The whole file is a sequence of boxes, each with size and type, and boxes like <code>moov</code> contain further boxes. A size of 1 means a 64-bit size follows the type, and 0 means the box runs to the end of the file. The signature <code>ftyp</code> sits at byte 4, and the major brand tells MP4, MOV, HEIC and AVIF apart; old QuickTime files may start directly with <code>moov</code> or <code>mdat</code>. Here <code>moov</code> comes first because the file was written with <code>-movflags +faststart</code>, so playback can start before the download ends. The <a href="#jxl">JPEG XL</a> container uses the same boxes.</p>
+<p>An MP3 file has no header of its own: it is a sequence of frames, each starting with 11 set bits, followed by version, layer and CRC flag, and players find the first one by scanning. Files without an ID3v2 tag start directly with the frame sync, usually <code>ff fb</code>. ID3v2 sizes are synchsafe, 7 bits per byte with the top bit always clear, so they never look like a frame sync: <code>00 00 00 32</code> is 50 here, and <code>00 00 01 00</code> would be 128. Here <code>90 00</code> means 128 kbit/s, 44.1 kHz, stereo.</p>
+
+<h2 id="ogg">Ogg</h2>
+<pre class="info">
+Extension: `.ogg`, `.oga`, `.ogv`, `.opus`, `.spx`
+Creator: Christopher Montgomery, Xiph.Org, 2000; documented as RFC 3533, 2003
+Software: libogg, FFmpeg, opus-tools, vorbis-tools
+Specification: <a href="https://www.rfc-editor.org/rfc/rfc3533" target="_blank" rel="noreferrer">RFC 3533</a>; Opus in Ogg, <a href="https://www.rfc-editor.org/rfc/rfc7845" target="_blank" rel="noreferrer">RFC 7845</a>
+
+Byte-order: Little-endian
+</pre>
+<pre class="hexdump">
+4f67675300020000000000000000133e
+3666000000008eb5f0df01134f707573
+486561640101380180bb00000000004f
+</pre>
+<pre class="legend">
+                   | Field                  | Type     | Description
+black              | Signature              | 4*char   | `OggS`
+darkblue           | Version                | 1*uint8  | 0
+orange             | Header type            | 1*uint8  | Bit masks
+                                                          0x01 = Continues a packet from the previous page
+                                                          0x02 = First page of the stream
+                                                          0x04 = Last page of the stream
+gold               | Granule position       | 1*int64  | Codec-defined position, for audio the sample count at the end of the page
+yellow             | Serial number          | 1*uint32 | Random, tells the streams of a file apart
+greenyellow        | Page sequence number   | 1*uint32 | Counts the pages of each stream from 0
+lightskyblue       | Checksum               | 1*uint32 | CRC-32 of the whole page, with this field set to 0
+plum               | Segment count          | 1*uint8  | Entries in the segment table
+thistle            | Segment table          | 1*uint8  | Segment sizes, 19; 255 means the packet continues in the next segment
+aquamarine         | Codec signature        | 8*char   | `OpusHead`, the first packet names the codec
+tomato             | Opus version           | 1*uint8  | 1
+lightsalmon        | Channels               | 1*uint8  | 1
+khaki              | Pre-skip               | 1*uint16 | 312, samples to drop at the start
+pink               | Input sample rate      | 1*uint32 | 48000, informational, Opus always decodes at 48 kHz
+palegreen          | Output gain            | 1*int16  | 0, in 1/256 dB
+wheat              | Channel mapping family | 1*uint8
+                                                          0 = Mono or stereo
+                                                          1 = Up to 8 channels, Vorbis order
+...                | Rest of the file       |          | Further pages: the comment header `OpusTags`, then the audio packets
+</pre>
+<p>An Ogg file is a sequence of pages, each with its own <code>OggS</code> header, so a reader can resync after damage or start mid-stream. Pages of several streams, e.g. video and audio, can be interleaved, told apart by the serial number. The codec is named by the first packet: <code>OpusHead</code>, <code>01 vorbis</code>, <code>7f FLAC</code>, <code>Speex</code> or <code>80 theora</code>. The checksum uses the non-reflected CRC-32 with polynomial <code>04 c1 1d b7</code>, so it differs from the CRC-32 of ZIP and PNG.</p>
 
 <h2 id="ole">OLE Compound File</h2>
 <pre class="info">
 Extension: `.doc`, `.xls`, `.ppt`, `.msi`, `.msg`
-Creator: Microsoft, OLE 2, 1993
+Creator: Microsoft, 1993
 Software: Microsoft Office, Windows Installer, olefile
 Specification: <a href="https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-cfb/53989ce4-7b05-4f8d-829b-d08d6148375b" target="_blank" rel="noreferrer">[MS-CFB]</a>
 
@@ -892,6 +1296,105 @@ tomato          | CRC                | 1*uint32 | CRC-32 of the chunk type and d
 ...             | Further chunks     |          | At least one `IDAT` with the image data, each chunk with length, type, data and CRC
 lightsalmon  12 | End chunk          |          | `IEND`, always `00 00 00 00 49 45 4e 44 ae 42 60 82`
 </pre>
+
+<h2 id="psd">PSD</h2>
+<pre class="info">
+Extension: `.psd`; `.psb` for large documents
+Creator: Adobe, 1990
+Software: Adobe Photoshop, GIMP, Krita, ImageMagick
+Specification: <a href="https://www.adobe.com/devnet-apps/photoshop/fileformatashtml/" target="_blank" rel="noreferrer">Adobe Photoshop File Formats Specification</a>
+
+Byte-order: Big-endian
+</pre>
+<pre class="hexdump">
+38425053000100000000000000030000
+00020000000200080003000000000000
+00000000005c00000054000100000000
+</pre>
+<pre class="legend">
+                   | Field                  | Type     | Description
+black              | Signature              | 4*char   | `8BPS`
+darkblue           | Version                | 1*uint16
+                                                         1 = PSD
+                                                         2 = PSB, large document format
+-                  | Reserved               | 6*uint8  |
+orange             | Channels               | 1*uint16 | Including alpha channels
+gold               | Height                 | 1*uint32 | In pixels
+yellow             | Width                  | 1*uint32 | In pixels
+greenyellow        | Depth                  | 1*uint16 | Bits per channel: 1, 8, 16 or 32
+lightskyblue       | Color mode             | 1*uint16
+                                                         0 = Bitmap
+                                                         1 = Grayscale
+                                                         2 = Indexed
+                                                         3 = RGB
+                                                         4 = CMYK
+                                                         7 = Multichannel
+                                                         8 = Duotone
+                                                         9 = Lab
+plum               | Color mode data length | 1*uint32 | Palette for indexed images, otherwise 0
+thistle            | Image resources length | 1*uint32 | 0 here; Photoshop writes resolution, thumbnail, XMP and more
+aquamarine         | Layer and mask length  | 1*uint32 |
+tomato             | Layer info length      | 1*uint32 |
+lightsalmon        | Layer count            | 1*int16  | Negative if the first alpha channel holds the merged transparency
+...                | Rest of the file       |          | Layer records with bounds, channels and blend mode (`8BIM` `norm`), the channel data, then the merged image
+</pre>
+<p>Every section starts with its length, so readers skip what they don't need, and the merged image at the end lets viewers show a PSD without handling layers. Image resources are <code>8BIM</code> blocks with an ID, e.g. a JPEG thumbnail and XMP metadata that names the creating application. PSB files use 8-byte lengths in the layer section.</p>
+
+<h2 id="qcow2">QCOW2</h2>
+<pre class="info">
+Extension: `.qcow2`
+Creator: Fabrice Bellard, 2004; version 2, 2006
+Software: QEMU, libvirt, Proxmox VE
+Specification: <a href="https://www.qemu.org/docs/master/interop/qcow2.html" target="_blank" rel="noreferrer">QCOW2 image format</a>
+
+Byte-order: Big-endian
+</pre>
+<pre class="hexdump">
+514649fb000000030000000000000000
+00000000000000100000000004000000
+00000000000000010000000000030000
+00000000000100000000000100000000
+00000000000000000000000000000000
+00000000000000000000000000000000
+00000004000000700000000000000000
+</pre>
+<pre class="legend">
+                   | Field                   | Type     | Description
+black              | Signature               | 4*uint8  | `51 46 49 fb`
+darkblue           | Version                 | 1*uint32
+                                                          1 = QCOW, obsolete
+                                                          2 = QCOW2
+                                                          3 = QCOW2 with feature bits
+orange             | Backing file offset     | 1*uint64 | Offset of the base image's name, 0 if none
+gold               | Backing file name size  | 1*uint32 |
+yellow             | Cluster bits            | 1*uint32 | Cluster size as a power of 2, 16 = 64 KiB
+greenyellow        | Virtual size            | 1*uint64 | Disk size in bytes
+lightskyblue       | Encryption method       | 1*uint32
+                                                          0 = None
+                                                          1 = AES-CBC, deprecated
+                                                          2 = LUKS
+plum               | L1 table entries        | 1*uint32 |
+thistle            | L1 table offset         | 1*uint64 |
+aquamarine         | Refcount table offset   | 1*uint64 |
+tomato             | Refcount table clusters | 1*uint32 |
+lightsalmon        | Snapshots               | 1*uint32 | Number of internal snapshots
+khaki              | Snapshot table offset   | 1*uint64 |
+pink               | Incompatible features   | 1*uint64 | Bit masks, readers must refuse unknown bits
+                                                          0x01 = Dirty, not closed cleanly
+                                                          0x02 = Corrupt
+                                                          0x04 = External data file
+                                                          0x08 = Compression type field used
+palegreen          | Compatible features     | 1*uint64 |
+wheat              | Autoclear features      | 1*uint64 |
+lavender           | Refcount order          | 1*uint32 | Refcount width as a power of 2, 4 = 16 bits
+powderblue         | Header length           | 1*uint32 |
+peachpuff          | Compression type        | 1*uint8
+                                                          0 = zlib
+                                                          1 = Zstandard
+-                  | Padding                 | 7*uint8  |
+...                | Rest of the file        |          | Header extensions, backing file name, L1, refcount and L2 tables, data clusters
+</pre>
+<p>A guest offset is looked up in two levels, the L1 table and an L2 table, which point to the data clusters, so only written clusters take space in the file. With a backing file the image stores only the changes to that base image, and snapshots are kept inside the same file. Version 2 headers end after the snapshot table offset, at 72 bytes.</p>
 
 <h2 id="rar">RAR</h2>
 <pre class="info">
@@ -1108,6 +1611,191 @@ thistle         12 | Image data       |          | One strip, 4 red pixels of 3 
 </pre>
 <p>Each IFD ends with the offset of the next one, so a file can hold several images, e.g. fax pages or a thumbnail. BigTIFF, for files over 4 GiB, uses <code>2b</code> instead of <code>2a</code> and 64-bit offsets. The Exif block in <a href="#jpeg">JPEG</a> photos is a TIFF structure with the same header, and camera raw formats like DNG and NEF are TIFF files.</p>
 
+<h2 id="vdi">VDI</h2>
+<pre class="info">
+Extension: `.vdi`
+Creator: innotek, 2007; now Oracle
+Software: VirtualBox, QEMU
+Specification: none, <a href="https://github.com/VirtualBox/virtualbox/blob/main/src/VBox/Storage/VDICore.h" target="_blank" rel="noreferrer">VDICore.h in the VirtualBox source</a>
+
+Byte-order: Little-endian
+</pre>
+<pre class="hexdump">
+3c3c3c2051454d5520564d2056697274
+75616c204469736b20496d616765203e
+3e3e0a00000000000000000000000000
+00000000000000000000000000000000
+7f10dabe010001008001000001000000
+00000000000000000000000000000000
+00000000000200000004000000000000
+00000000000000000002000000000000
+00000004000000000000100000000000
+4000000000000000d7160f99b54d494d
+bbe057f106765489e9036be3d9097b45
+</pre>
+<pre class="legend">
+                   | Field            | Type     | Description
+darkblue           | Banner           | 64*char  | Text, depends on the creator, padded with 0
+                                                   `<<< Oracle VirtualBox Disk Image >>>` = VirtualBox
+                                                   `<<< QEMU VM Virtual Disk Image >>>` = QEMU
+black              | Signature        | 4*uint8  | `7f 10 da be`
+orange             | Minor version    | 1*uint16 | 1
+gold               | Major version    | 1*uint16 | 1
+yellow             | Header size      | 1*uint32 | 384
+greenyellow        | Image type       | 1*uint32
+                                                   1 = Dynamic
+                                                   2 = Fixed
+                                                   3 = Undo
+                                                   4 = Differencing
+lightskyblue       | Flags            | 1*uint32 |
+...            256 | Comment          |          | UTF-8, usually empty
+plum               | Block map offset | 1*uint32 |
+thistle            | Data offset      | 1*uint32 |
+-                  | Legacy geometry  | 4*uint32 | Cylinders, heads, sectors, sector size
+-                  | Unused           | 1*uint32 |
+aquamarine         | Disk size        | 1*uint64 | In bytes
+tomato             | Block size       | 1*uint32 | 1 MiB
+lightsalmon        | Block extra data | 1*uint32 |
+khaki              | Blocks           | 1*uint32 |
+pink               | Allocated blocks | 1*uint32 |
+palegreen          | Image UUID       | 16*uint8 |
+...                | Rest of the file |          | UUIDs of the last change and of the parent image, block map, then the allocated blocks
+</pre>
+<p>The banner is only informational, readers check the signature at byte 64. Older VirtualBox versions wrote <code>Sun xVM VirtualBox</code> or <code>innotek VirtualBox</code> into it. The block map has one entry per 1 MiB block of the disk: <code>ff ff ff ff</code> for a block never written, otherwise its position in the file.</p>
+
+<h2 id="vhd">VHD</h2>
+<pre class="info">
+Extension: `.vhd`
+Creator: Connectix; Microsoft since 2003, specification published 2006
+Software: Hyper-V, Windows Disk Management, Azure, QEMU
+Specification: Virtual Hard Disk Image Format, Microsoft; described by <a href="https://github.com/libyal/libvhdi/blob/main/documentation/Virtual%20Hard%20Disk%20(VHD)%20image%20format.asciidoc" target="_blank" rel="noreferrer">libvhdi</a>
+
+Byte-order: Big-endian
+</pre>
+<pre class="hexdump">
+636f6e65637469780000000200010000
+ffffffffffffffff32aab23271656d75
+000500035769326b0000000000800800
+000000000080080000f1041100000002
+ffffe5b3d86e7e392c0c4cc7bcb30afd
+62d44fbc000000000000000000000000
+</pre>
+<pre class="legend">
+                   | Field               | Type     | Description
+...                | Disk data           |          | Raw sectors for a fixed disk
+black              | Signature           | 8*char   | `conectix`
+darkblue           | Features            | 1*uint32 | Bit 0x02 always set
+orange             | Format version      | 1*uint32 | `00 01 00 00`, 1.0
+gold               | Data offset         | 1*uint64 | Offset of the dynamic header, all `ff` for fixed disks
+yellow             | Timestamp           | 1*uint32 | Seconds since 2000-01-01 UTC
+greenyellow        | Creator application | 4*char
+                                                      `vpc ` = Virtual PC
+                                                      `vs  ` = Virtual Server
+                                                      `win ` = Windows
+                                                      `qemu` = QEMU
+lightskyblue       | Creator version     | 1*uint32 |
+plum               | Creator host OS     | 4*char
+                                                      `Wi2k` = Windows
+                                                      `Mac ` = Mac
+thistle            | Original size       | 1*uint64 | In bytes
+aquamarine         | Current size        | 1*uint64 | In bytes
+tomato             | Cylinders           | 1*uint16 |
+lightsalmon        | Heads               | 1*uint8  |
+khaki              | Sectors per track   | 1*uint8  |
+pink               | Disk type           | 1*uint32
+                                                      2 = Fixed
+                                                      3 = Dynamic
+                                                      4 = Differencing
+palegreen          | Checksum            | 1*uint32 | One's complement of the byte sum of the footer
+wheat              | Unique ID           | 16*uint8 | Differencing disks name their parent by it
+lavender           | Saved state         | 1*uint8  | 1 if a VM was saved with this disk
+...            427 | Reserved            |          | 0
+</pre>
+<p>A fixed VHD is the raw disk with the footer appended, so its only signature is in the last 512 bytes. Dynamic and differencing disks also start with a copy of the footer, followed by a dynamic header <code>cxsparse</code> and the block allocation table. Images from before Virtual PC 2004 have a 511-byte footer. The signature is Connectix with one n.</p>
+
+<h2 id="vhdx">VHDX</h2>
+<pre class="info">
+Extension: `.vhdx`
+Creator: Microsoft, 2012
+Software: Hyper-V, Windows Disk Management, QEMU
+Specification: <a href="https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-vhdx/83e061f8-f6e2-4de1-91bd-5d518a43d477" target="_blank" rel="noreferrer">[MS-VHDX]</a>
+
+Byte-order: Little-endian
+</pre>
+<pre class="hexdump">
+7668647866696c65510045004d005500
+20007600310030002e0031002e003500
+686561645e2326f88b2d4ea900000000
+ae6c4697ec1b4ae2890fd49a9e6d3e06
+83ae567671554da7915b574a9aa44178
+00000000000000000000000000000000
+00000100000010000000100000000000
+</pre>
+<pre class="legend">
+                   | Field            | Type     | Description
+black              | Signature        | 8*char   | `vhdxfile`
+darkblue        24 | Creator          | n*char   | UTF-16, up to 512 bytes, here `QEMU v10.1.5`
+...          65504 | Reserved         |          | Rest of the creator field, then 0 up to 64 KiB
+orange             | Header signature | 4*char   | `head`
+gold               | Checksum         | 1*uint32 | CRC-32C of the 4 KiB header, with this field set to 0
+yellow             | Sequence number  | 1*uint64 | Of the two headers the one with the higher number is current
+greenyellow        | File write GUID  | 16*uint8 | Changes when the file is first written after opening
+lightskyblue       | Data write GUID  | 16*uint8 | Changes when the disk contents are first written
+plum               | Log GUID         | 16*uint8 | All 0 if the log is empty
+thistle            | Log version      | 1*uint16 | 0
+aquamarine         | Version          | 1*uint16 | 1
+tomato             | Log length       | 1*uint32 | 1 MiB
+lightsalmon        | Log offset       | 1*uint64 | 1 MiB
+...                | Rest of the file |          | Second header at 128 KiB, region tables `regi` at 192 and 256 KiB, then log, block allocation table and metadata
+</pre>
+<p>Every structure exists twice or is protected by the log, so a crash during an update leaves at least one valid copy; a reader picks the header with the higher sequence number. The headers and region tables carry a CRC-32C. A non-empty log GUID means the last updates still have to be replayed from the log.</p>
+
+<h2 id="vmdk">VMDK</h2>
+<pre class="info">
+Extension: `.vmdk`
+Creator: VMware, 1999
+Software: VMware Workstation, ESXi, VirtualBox, QEMU
+Specification: Virtual Disk Format, VMware; described by <a href="https://github.com/libyal/libvmdk/blob/main/documentation/VMWare%20Virtual%20Disk%20Format%20(VMDK).asciidoc" target="_blank" rel="noreferrer">libvmdk</a>
+
+Byte-order: Little-endian
+</pre>
+<pre class="hexdump">
+4b444d56010000000300000000000200
+00000000800000000000000001000000
+00000000140000000000000000020000
+15000000000000001e00000000000000
+8000000000000000000a200d0a000000
+23204469736b2044657363726970746f
+7246696c650a76657273696f6e3d310a
+</pre>
+<pre class="legend">
+                   | Field                      | Type     | Description
+black              | Signature                  | 4*char   | `KDMV`
+darkblue           | Version                    | 1*uint32 | 1, 2 or 3
+orange             | Flags                      | 1*uint32 | Bit masks
+                                                             0x00001 = Newline test valid
+                                                             0x00002 = Redundant grain table
+                                                             0x10000 = Compressed grains
+                                                             0x20000 = Markers, stream-optimized
+gold               | Capacity                   | 1*uint64 | Disk size in 512-byte sectors
+yellow             | Grain size                 | 1*uint64 | In sectors, 128 = 64 KiB
+greenyellow        | Descriptor offset          | 1*uint64 | In sectors
+lightskyblue       | Descriptor size            | 1*uint64 | In sectors
+plum               | Grain table entries        | 1*uint32 | 512
+thistle            | Redundant directory offset | 1*uint64 | In sectors
+aquamarine         | Grain directory offset     | 1*uint64 | In sectors
+tomato             | Overhead                   | 1*uint64 | Sectors before the first grain
+lightsalmon        | Unclean shutdown           | 1*uint8  | 1 while the disk is open
+khaki              | Newline test               | 4*uint8  | `0a 20 0d 0a`: LF, space, CR LF, detects text-mode transfers
+pink               | Compression                | 1*uint16
+                                                             0 = None
+                                                             1 = Deflate
+...            433 | Padding                    |          | Up to the end of the first sector
+palegreen          | Descriptor                 | 21*char  | `# Disk DescriptorFile`
+...                | Rest of the file           |          | The rest of the text descriptor, grain directories and tables, then the grains
+</pre>
+<p>A VMDK disk is a text descriptor that lists the extents holding the data. In a sparse disk like this one the descriptor is embedded at sector 1, behind the <code>KDMV</code> header. Flat disks keep it in a separate small <code>.vmdk</code> file that starts with <code># Disk DescriptorFile</code>, next to the extents <code>-flat.vmdk</code>, or <code>-f001.vmdk</code> and up when split, which are raw data without a header. Split sparse extents, <code>-s001.vmdk</code> and up, each start with their own <code>KDMV</code> header.</p>
+
 <h2 id="wav">WAV</h2>
 <pre class="info">
 Extension: `.wav`
@@ -1212,7 +1900,8 @@ yellow             | Block flags         | 1*uint8  | Bit masks
 greenyellow      1 | Compressed size     | vint     |
 lightskyblue     1 | Uncompressed size   | vint     |
 plum             1 | Filter ID           | vint
-                                                       0x03 = x86 branch converter
+                                                       0x03 = Delta
+                                                       0x04 = x86 branch converter
                                                        0x21 = LZMA2
 thistle          2 | Filter properties   |          | Their size, then the LZMA2 dictionary size: `16` = 8 MiB
 -                  | Header padding      | 9*uint8  |
@@ -1230,7 +1919,7 @@ black              | Footer magic        | 2*char   | `YZ`
 
 <h2 id="zip">ZIP</h2>
 <pre class="info">
-Extension: `.zip`, and formats built on ZIP, e.g. `.docx`, `.xlsx`, `.jar`, `.apk`, `.epub`
+Extension: `.zip`, and formats built on ZIP, e.g. `.docx`, `.xlsx`, `.pptx`, `.odt`, `.jar`, `.apk`, `.epub`
 Creator: Phil Katz, PKWARE, 1989
 Software: PKZIP, Info-ZIP
 Specification: <a href="https://pkwaredownloads.blob.core.windows.net/pem/APPNOTE.txt" target="_blank" rel="noreferrer">PKWARE APPNOTE</a>
@@ -1279,7 +1968,8 @@ pink               | Central directory size             | 1*uint32 |
 palegreen          | Central directory offset           | 1*uint32 | From the start of the file
 wheat              | Comment length                     | 1*uint16 | Followed by the comment, usually empty
 </pre>
-<p>Readers find the end of central directory record by scanning backwards from the end of the file for its signature, so data can be prepended to a ZIP, e.g. in self-extracting archives. DOCX, XLSX, JAR, APK and EPUB are ZIP files, told apart by the files inside. EPUB and OpenDocument store an uncompressed file named <code>mimetype</code> first, so its content, e.g. <code>application/epub+zip</code>, appears at byte 38 and works as a second signature.</p>
+<p>Readers find the end of central directory record by scanning backwards from the end of the file for its signature, so data can be prepended to a ZIP, e.g. in self-extracting archives. Office Open XML (DOCX, XLSX, PPTX), OpenDocument, JAR, APK and EPUB are ZIP files, told apart by the files inside. Office Open XML files always contain <code>[Content_Types].xml</code>; Microsoft Office writes it as the first entry, so the name appears at byte 30, while LibreOffice starts with <code>_rels/.rels</code>. EPUB and OpenDocument store an uncompressed file named <code>mimetype</code> first, so its content, e.g. <code>application/epub+zip</code>, appears at byte 38 and works as a second signature.</p>
+
 <h2 id="zstd">Zstandard</h2>
 <pre class="info">
 Extension: `.zst`, `.tzst`
