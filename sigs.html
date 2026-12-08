@@ -2231,7 +2231,7 @@ function renderDump(el, fields) {
     const lines = [];
     let next = 0;
     regions.forEach((region, i) => {
-        if (i > 0) lines.push(gap);
+        if (i > 0 && region.rows.length) lines.push(gap);
         let previous = Number.isFinite(region.min) ? Math.floor(region.min / 16) - 1 : null;
         for (const r of region.rows) {
             if (previous !== null && r !== previous + 1) lines.push(gap);
