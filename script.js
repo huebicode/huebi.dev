@@ -3,11 +3,29 @@ const themeBtn = document.getElementById('theme-switch');
 const sunIcon = themeBtn.querySelector('#sun-icon');
 const moonIcon = themeBtn.querySelector('#moon-icon');
 
-function setTheme(theme) {
+const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+const systemTheme = () => (systemDark.matches ? 'dark' : 'light');
+
+function applyTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('theme', theme);
     syncThemeButton(theme);
 }
+
+// Only remember a choice that differs from the OS; toggling back to match
+// the OS forgets it, so the site follows the system again
+function setTheme(theme) {
+    if (theme === systemTheme()) {
+        localStorage.removeItem('theme');
+    } else {
+        localStorage.setItem('theme', theme);
+    }
+    applyTheme(theme);
+}
+
+// Follow live OS changes unless the visitor chose a theme
+systemDark.addEventListener('change', () => {
+    if (!localStorage.getItem('theme')) applyTheme(systemTheme());
+});
 
 // Icon shows the current theme; label and tooltip name the action
 function syncThemeButton(theme) {

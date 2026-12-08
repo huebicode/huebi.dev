@@ -14,25 +14,9 @@
             document.documentElement.setAttribute('data-theme', savedTheme);
         </script>
         <style>
-            nav#toc ol {
-                list-style: none;
-                padding-left: 0;
-            }
-
-            nav#toc summary {
-                cursor: pointer;
-                font-weight: bold;
-                margin-bottom: 0.5rem;
-            }
-
-            nav#toc>details>ol {
-                margin-bottom: 2rem;
-            }
-
             /* hex dumps and tables need more room than prose */
             .content-wrapper {
                 max-width: 80ch;
-                min-width: 0;
             }
 
             code,
@@ -80,14 +64,18 @@
                 color: red;
             }
 
-            /* field table, rendered from pre.legend */
+            /* field table, rendered from pre.legend; the wrapper scrolls
+               so the table itself can span the full width */
             .legend {
-                display: block;
                 overflow-x: auto;
                 contain: inline-size;
-                border-collapse: collapse;
                 font-size: 0.9rem;
                 margin-block: 1.5rem var(--default-font-size);
+            }
+
+            .legend table {
+                width: 100%;
+                border-collapse: collapse;
             }
 
             .legend th,
@@ -105,6 +93,11 @@
             .legend th,
             .legend td:not(:last-child) {
                 white-space: nowrap;
+            }
+
+            /* shrink the other columns to their content, the last one takes the rest */
+            .legend :is(th, td):not(:last-child) {
+                width: 1%;
             }
 
             .legend span {
@@ -134,29 +127,6 @@
                 --chip-fg: color-mix(in srgb, var(--fg) 45%, transparent);
                 color: color-mix(in srgb, var(--fg) 45%, transparent);
             }
-
-            /* Layout for TOC on the right */
-            @media (min-width: 800px) {
-                main {
-                    display: grid;
-                    grid-template-columns: minmax(0, 1fr) 230px;
-                    gap: clamp(4rem, 6vw, 8rem);
-                    align-items: start;
-                }
-
-                nav#toc {
-                    grid-column: 2;
-                    position: sticky;
-                    top: 1rem;
-                    max-height: calc(100dvh - 2rem);
-                    overflow-y: auto;
-                }
-
-                .content-wrapper {
-                    grid-column: 1;
-                    grid-row: 1;
-                }
-            }
         </style>
         <noscript>
             <style>
@@ -168,35 +138,6 @@
     </head>
 
     <body>
-        <aside id="ukraine-banner">
-            <p><b id="warDays"></b>
-                <script>
-                    (function () {
-                        const invasionDate = new Date('2022-02-24');
-                        const today = new Date();
-                        let years = today.getUTCFullYear() - invasionDate.getUTCFullYear();
-                        const anniversary = new Date(invasionDate);
-                        anniversary.setUTCFullYear(today.getUTCFullYear());
-                        if (today < anniversary) {
-                            years--;
-                            anniversary.setUTCFullYear(today.getUTCFullYear() - 1);
-                        }
-                        const diffTime = today - anniversary;
-                        const days = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-
-                        let text = '';
-                        if (years > 0) text += `${years} year${years === 1 ? '' : 's'}`;
-                        if (days > 0) {
-                            if (text) text += ' and ';
-                            text += `${days} day${days === 1 ? '' : 's'}`;
-                        }
-                        document.getElementById('warDays').innerHTML = `<b>${text} of war!</b> `;
-                    })();
-                </script>
-                I stand with Ukraine and the truth that Russia is an invader—please <a href="https://u24.gov.ua/" target="_blank" rel="noreferrer">support the people of Ukraine</a>
-            </p>
-        </aside>
-
         <div id="wrapper">
             <header id="logo">
                 <a href="/">
@@ -222,32 +163,6 @@
             </header>
 
             <main>
-                <nav id="toc">
-                    <details open>
-                        <summary>Table of Contents</summary>
-                        <ol>
-                            <li><a href="#7z">7Z</a></li>
-                            <li><a href="#elf">ELF</a></li>
-                            <li><a href="#gif">GIF</a></li>
-                            <li><a href="#gzip">GZIP</a></li>
-                            <li><a href="#hdrp">HDRP</a></li>
-                            <li><a href="#iso9660">ISO 9660</a></li>
-                            <li><a href="#java-class">Java Class</a></li>
-                            <li><a href="#jpeg">JPEG</a></li>
-                            <li><a href="#jxl">JPEG XL</a></li>
-                            <li><a href="#macho">Mach-O</a></li>
-                            <li><a href="#macho-universal">Mach-O Universal</a></li>
-                            <li><a href="#pdf">PDF</a></li>
-                            <li><a href="#pe">PE</a></li>
-                            <li><a href="#png">PNG</a></li>
-                            <li><a href="#tar">TAR</a></li>
-                            <li><a href="#wav">WAV</a></li>
-                            <li><a href="#webp">WEBP</a></li>
-                            <li><a href="#zip">ZIP</a></li>
-                        </ol>
-                    </details>
-                </nav>
-
                 <div class="content-wrapper">
                     <h1>File Signatures</h1>
 
@@ -269,7 +184,7 @@ Byte-order: Little-endian
 </pre>
 <pre class="legend">
                    | Field              | Type     | Description
-black              | Signature          | 6*uint8  | `37 7a bc af 27 1c` ("7z" followed by 4 fixed bytes)
+black              | Signature          | 6*uint8  | `37 7a bc af 27 1c`
 darkblue           | Format version     | 2*uint8  | Major and minor, currently `00 04`
 orange             | Start header CRC   | 1*uint32 | CRC-32 of the next 20 bytes
 gold               | Next header offset | 1*uint64 | Counted from the end of these first 32 bytes
@@ -299,7 +214,7 @@ Byte-order: Given by the header, little- or big-endian
 </pre>
 <pre class="legend">
                    | Field                     | Type     | Description
-black              | Signature                 | 4*uint8  | `7f 45 4c 46` (`7f` followed by "ELF")
+black              | Signature                 | 4*uint8  | `7f 45 4c 46`
 darkblue           | Class                     | 1*uint8
                                                               1 = 32-bit
                                                               2 = 64-bit
@@ -745,11 +660,11 @@ f3dd166b0000000000000000f0002200
 </pre>
 <pre class="legend">
                    | Field                    | Spec name              | Type     | Description
-black              | DOS signature            | `e_magic`              | 2*char   | `MZ`, the initials of Mark Zbikowski, who designed the DOS executable format
+black              | DOS signature            | `e_magic`              | 2*char   | `MZ`
 ...             58 | Rest of the DOS header   |                        |          | Only used when run under MS-DOS
 darkblue           | PE header offset         | `e_lfanew`             | 1*uint32 | Always at `0x3c`
 -               56 | DOS stub                 |                        |          | A tiny DOS program that prints "This program cannot be run in DOS mode"
-black              | PE signature             |                        | 4*uint8  | `50 45 00 00` ("PE" followed by two 0 bytes)
+black              | PE signature             |                        | 4*uint8  | `50 45 00 00`
 orange             | Machine                  | `Machine`              | 1*uint16
                                                                                     0x014c = x86
                                                                                     0x01c4 = ARM Thumb-2
@@ -769,7 +684,7 @@ plum               | Optional header magic    | `Magic`                | 1*uint1
                                                                                     0x020b = PE32+, 64-bit
 ...                | Rest of the image        |                        |          | Entry point, subsystem, data directories (imports, exports, resources), section table and sections
 </pre>
-<p>Every EXE and DLL still starts with a small MS-DOS program; Windows skips it and follows <code>e_lfanew</code> to the PE header. EXE and DLL differ only in the <code>0x2000</code> flag, and UEFI applications use the same format.</p>
+<p>Every EXE and DLL still starts with a small MS-DOS program, marked by <code>MZ</code> for Mark Zbikowski, who designed the DOS executable format. Windows skips it and follows <code>e_lfanew</code> to the PE header. EXE and DLL differ only in the <code>0x2000</code> flag, and UEFI applications use the same format.</p>
 
 <h2 id="png">PNG</h2>
 <pre class="info">
@@ -953,7 +868,7 @@ Byte-order: Little-endian
 </pre>
 <pre class="legend">
                    | Field                              | Type     | Description
-black              | Local file header signature        | 4*uint8  | `50 4b 03 04` ("PK" followed by 3, 4)
+black              | Local file header signature        | 4*uint8  | `50 4b 03 04`
 darkblue           | Version needed to extract          | 1*uint16 | ZIP version × 10
                                                                        10 = 1.0, stored files
                                                                        20 = 2.0, Deflate, folders, encryption
@@ -979,7 +894,7 @@ thistle            | File name length                   | 1*uint16 |
 aquamarine         | Extra field length                 | 1*uint16 |
 lightskyblue     5 | File name                          | n*char   | Not 0-terminated, `/` as path separator
 ...                | File data and central directory    |          | The file's data, then the central directory with one entry per file, each starting with `50 4b 01 02`
-black              | End of central directory signature | 4*uint8  | `50 4b 05 06` ("PK" followed by 5, 6)
+black              | End of central directory signature | 4*uint8  | `50 4b 05 06`
 -                  | Split archive fields               | 3*uint16 | Disk numbers and the entry count on this disk, only meaningful for split archives
 khaki              | Total entries                      | 1*uint16 | Files in the central directory
 pink               | Central directory size             | 1*uint32 |
@@ -1045,9 +960,9 @@ function renderLegend(el) {
     };
     const header = `<tr>${titles.map(title => `<th>${title}</th>`).join('')}</tr>`;
     const body = fields.map(f => `<tr>${f.cells.map((text, i) => `<td>${cell(f, text, i)}</td>`).join('')}</tr>`);
-    el.replaceWith(Object.assign(document.createElement('table'), {
+    el.replaceWith(Object.assign(document.createElement('div'), {
         className: 'legend',
-        innerHTML: header + body.join(''),
+        innerHTML: `<table>${header}${body.join('')}</table>`,
     }));
     return fields;
 }
