@@ -55,6 +55,26 @@
                 content: counters(item, ".") " ";
             }
 
+            /* the title sits outside the content, so the first section heading
+               is a first child; keep its usual space above */
+            .content-wrapper>h2:first-child {
+                margin-top: 2.5em;
+            }
+
+            nav#toc {
+                margin-top: var(--default-font-size);
+            }
+
+            /* navigation, not links to read: text color visited or not, underline on hover */
+            nav#toc a {
+                color: inherit;
+                text-decoration: none;
+            }
+
+            nav#toc a:hover {
+                text-decoration: underline;
+            }
+
             nav#toc summary {
                 cursor: pointer;
                 font-weight: bold;
@@ -70,21 +90,30 @@
                 main {
                     display: grid;
                     grid-template-columns: 1fr 230px;
-                    gap: clamp(4rem, 6vw, 8rem);
+                    column-gap: clamp(4rem, 6vw, 8rem);
                     align-items: start;
                 }
 
+                /* title and content on the left, the TOC next to both; on narrow
+                   screens the source order puts the TOC between title and content */
                 nav#toc {
                     grid-column: 2;
+                    grid-row: 1 / span 2;
+                    margin-top: 0;
                     position: sticky;
                     top: 1rem;
                     max-height: calc(100dvh - 2rem);
                     overflow-y: auto;
                 }
 
-                .content-wrapper {
+                .title {
                     grid-column: 1;
                     grid-row: 1;
+                }
+
+                .content-wrapper {
+                    grid-column: 1;
+                    grid-row: 2;
                 }
 
             }
@@ -124,6 +153,11 @@
             </header>
 
             <main>
+                <div class="title">
+                    <h1>PowerShell Obfuscation</h1>
+                    <time datetime="2023-05-02">2 May 2023</time>
+                </div>
+
                 <nav id="toc">
                     <details open>
                         <summary>Table of Contents</summary>
@@ -197,10 +231,7 @@
                         </ol>
                     </details>
                 </nav>
-
                 <div class="content-wrapper">
-                    <h1>PowerShell Obfuscation</h1>
-                    <time datetime="2023-05-02">2 May 2023</time>
 
                     <h2 id="intro">Intro</h2>
                     <p>Due to its deep roots on Windows systems and access to .NET libraries, PowerShell is a powerful tool for administrators and attackers alike. It offers a wide range of possibilities to write regular and malicious script code and obfuscate it to the point of unreadability and undetectability by antiviruses. Moreover the code can be executed directly in memory, so that no files and further traces are left on the drive.</p>

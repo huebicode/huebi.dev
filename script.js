@@ -48,7 +48,8 @@ themeBtn.addEventListener('click', () => {
 // Sync TOC open state with layout
 const tocDetails = document.querySelector('nav#toc details');
 if (tocDetails) {
-    const mediaQuery = window.matchMedia('(min-width: 800px)');
+    // pages with a wider content column set their own breakpoint
+    const mediaQuery = window.matchMedia(tocDetails.closest('nav').dataset.media ?? '(min-width: 800px)');
     const handleScreenChange = (e) => {
         // Close on mobile, open on desktop
         e.matches ? tocDetails.setAttribute('open', '') : tocDetails.removeAttribute('open');

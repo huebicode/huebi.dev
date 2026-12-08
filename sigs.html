@@ -122,6 +122,83 @@
                 font-family: ui-monospace, monospace;
             }
 
+            /* format list, filled by the script */
+            /* formats as tags that grow to fill each line, so both edges are flush */
+            nav#toc ol {
+                list-style: none;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.3rem;
+                font-size: 0.85rem;
+            }
+            /* like justified text, the last line stays left-aligned: this filler takes its free space */
+            nav#toc ol::after {
+                content: "";
+                flex: 999 0 0;
+            }
+            nav#toc li {
+                flex: 1 0 auto;
+                display: flex;
+            }
+            nav#toc a {
+                flex: 1;
+                /* navigation, not a link to read: same color visited or not */
+                color: inherit;
+                text-align: center;
+                text-decoration: none;
+                padding: 0 0.4em;
+                border-radius: var(--default-border-radius);
+                background: color-mix(in srgb, var(--fg) 8%, transparent);
+            }
+            nav#toc a:hover {
+                background: color-mix(in srgb, var(--fg) 16%, transparent);
+            }
+            /* the title sits outside the content, so the first section heading
+               is a first child; keep its usual space above */
+            .content-wrapper>h2:first-child {
+                margin-top: 2.5em;
+            }
+
+            nav#toc {
+                margin-top: var(--default-font-size);
+            }
+
+            nav#toc summary {
+                cursor: pointer;
+                font-weight: bold;
+                margin-bottom: 0.5rem;
+            }
+            nav#toc>details>ol {
+                margin-bottom: 2rem;
+            }
+            /* list on the right; later than on other pages, as the hex dumps need 80ch */
+            @media (min-width: 1100px) {
+                main {
+                    display: grid;
+                    grid-template-columns: 1fr 230px;
+                    column-gap: clamp(4rem, 6vw, 8rem);
+                    align-items: start;
+                }
+                /* title and content on the left, the list next to both; on narrow
+                   screens the source order puts the list between title and content */
+                nav#toc {
+                    grid-column: 2;
+                    grid-row: 1 / span 2;
+                    margin-top: 0;
+                    position: sticky;
+                    top: 1rem;
+                    max-height: calc(100dvh - 2rem);
+                    overflow-y: auto;
+                }
+                .title {
+                    grid-column: 1;
+                    grid-row: 1;
+                }
+                .content-wrapper {
+                    grid-column: 1;
+                    grid-row: 2;
+                }
+            }
             .dim {
                 --c: transparent;
                 --chip-fg: color-mix(in srgb, var(--fg) 45%, transparent);
@@ -163,8 +240,16 @@
             </header>
 
             <main>
-                <div class="content-wrapper">
+                <div class="title">
                     <h1>File Signatures</h1>
+                </div>
+                <nav id="toc" data-media="(min-width: 1100px)">
+                    <details open>
+                        <summary>Formats</summary>
+                        <ol></ol>
+                    </details>
+                </nav>
+                <div class="content-wrapper">
 
 <h2 id="7z">7Z</h2>
 <pre class="info">
@@ -176,11 +261,14 @@ Specification: <a href="https://github.com/ip7z/7zip/blob/main/DOC/7zFormat.txt"
 Byte-order: Little-endian
 </pre>
 <pre class="hexdump">
-377abcaf271c0004751e07f60700000000000000520000000000000063f7
-9a6b01000268690a000104060001090700070b010001212101000c030008
-0a017a7a6fed00000501190c000000000000000000000000110d0061002e
-007400780074000000140a010000e0287c4286dd01150601002080a48100
-00
+377abcaf271c0004f6d4126732010000
+0000000052000000000000004e8617f9
+8e3481933a63f54305f1e39ec6000104
+06000109813200070b01000121210100
+0c819000080a0169259bbb0000050119
+0a00000000000000000000110d006100
+2e007400780074000000140a0100166a
+f3fe1287dd01150601002080a4810000
 </pre>
 <pre class="legend">
                    | Field              | Type     | Description
@@ -190,12 +278,15 @@ orange             | Start header CRC   | 1*uint32 | CRC-32 of the next 20 bytes
 gold               | Next header offset | 1*uint64 | Counted from the end of these first 32 bytes
 yellow             | Next header size   | 1*uint64 |
 greenyellow        | Next header CRC    | 1*uint32 | CRC-32 of the header at the end
--                7 | Packed streams     |          | Compressed file data
-lightskyblue    82 | Header             |          | File list and compression settings
+...                | Packed streams     |          | Compressed file data, here 306 bytes of LZMA2
+lightskyblue       | Header ID          | 1*uint8
                                                        0x01 = Header
-                                                       0x17 = Compressed header
+                                                       0x17 = Encoded header, itself compressed
+plum            30 | Main streams info  |          | ID `04`, closed by `00`: packed size, coders (`21` = LZMA2), unpacked size, CRC-32 of each file
+thistle         50 | Files info         |          | ID `05`, closed by `00`: number of files, names in UTF-16, modification times, attributes
+aquamarine         | End                | 1*uint8  | `00`
 </pre>
-<p>The header sits at the end of the archive, so 7-Zip can write the file data first and add the file list once it's complete.</p>
+<p>The header sits at the end of the archive, so 7-Zip can write the file data first and add the file list once it's complete. Readers don't search for it: the start header gives its offset, size and CRC. The header is made of blocks that each start with an ID byte and end with <code>00</code>, and blocks can contain further blocks. Numbers in the header are variable-length, the leading 1 bits of the first byte count the extra bytes: <code>81 32</code> is 306. Archives with many files compress the header as well; it then starts with <code>17</code> and only says where the packed header is.</p>
 
 <h2 id="bmp">BMP</h2>
 <pre class="info">
@@ -2012,8 +2103,8 @@ const esc = s => s.replace(/[&<>]/g, c => `&#${c.charCodeAt(0)};`);
 const format = text => text.trim().replace(/`([^`]+)`/g, '<code>$1</code>');
 
 function typeSize(text) {
-    const m = text.match(/^(?<count>\d+)\*(?:char|u?int(?<bits>8|16|32|64)|float(?<bits>32|64))$/);
-    return m && m.groups.count * (m.groups.bits ?? 8) / 8;
+    const m = text.match(/^(?<count>\d+)\*(?:char|u?int(?<bits>8|16|32|64)|float(?<fbits>32|64))$/);
+    return m && m.groups.count * (m.groups.bits ?? m.groups.fbits ?? 8) / 8;
 }
 
 function renderInfo(el) {
@@ -2158,7 +2249,9 @@ function renderDump(el, fields) {
     el.innerHTML = [...errors.map(e => `<span class="error">${esc(e)}</span>`), ...lines].join('\n');
 }
 
-document.querySelector('h1').append(` (${document.querySelectorAll('h2').length})`);
+const headings = [...document.querySelectorAll('main h2[id]')];
+document.querySelector('nav#toc ol').innerHTML = headings.map(h => `<li><a href="#${h.id}">${esc(h.textContent)}</a></li>`).join('');
+document.querySelector('nav#toc summary').append(` (${headings.length})`);
 for (const el of document.querySelectorAll('pre.info')) {
     renderInfo(el);
 }
