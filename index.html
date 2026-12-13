@@ -13,6 +13,12 @@
             const savedTheme = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
             document.documentElement.setAttribute('data-theme', savedTheme);
         </script>
+        <style>
+            /* narrower than the other pages */
+            :root {
+                --content-width: 60ch;
+            }
+        </style>
         <noscript>
             <style>
                 button#theme-switch {
@@ -55,30 +61,14 @@
         <div id="wrapper">
             <header id="logo">
                 <a href="/">
-                    <h1 class="site-name">huebi.dev</h1>
+                    <h1 class="site-name" aria-label="huebi.dev">huebi<span>dev</span></h1>
                 </a>
-                <button id="theme-switch" aria-label="Toggle theme">
-                    <!-- Icons from Lucide (ISC & MIT License): https://lucide.dev/license -->
-                    <svg id="sun-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="4" />
-                        <path d="M12 2v2" />
-                        <path d="M12 20v2" />
-                        <path d="m4.93 4.93 1.41 1.41" />
-                        <path d="m17.66 17.66 1.41 1.41" />
-                        <path d="M2 12h2" />
-                        <path d="M20 12h2" />
-                        <path d="m6.34 17.66-1.41 1.41" />
-                        <path d="m19.07 4.93-1.41 1.41" />
-                    </svg>
-                    <svg id="moon-icon" style="display:none" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" />
-                    </svg>
-                </button>
+                <button id="theme-switch" aria-label="Toggle theme"></button>
             </header>
 
             <main class="content-wrapper">
                 <p>Hi, I’m <b>Alexander Hübert</b></p>
-                <p><b>Independent Developer</b> & <b>Digital Forensics Analyst</b> from Germany who loves the open web, file formats, and building on Linux, primarily using Rust.</p>
+                <p>Independent <b>Developer & Digital Forensics Analyst</b> from Germany who loves the open web, file formats, and building on Linux, primarily using Rust.</p>
             </main>
 
             <footer>
@@ -89,9 +79,10 @@
                 </ul>
                 <h2>Work</h2>
                 <ul>
-                    <li>Reference: <a href="/sigs.html">File Signatures (2026 – present)</a></li>
-                    <li>Thesis: <a href="/assets/thesis.pdf" target="_blank">Development of a Forensic Parser for LevelDB (2025)</a></li>
-                    <li>Article: <a href="/powershell-obfuscation.html">PowerShell Obfuscation (2023)</a></li>
+                    <li>Project: <a href="/sigs.html">File Signatures</a> <span class="year">2026–present</span></li>
+                    <li>Master’s Thesis:&nbsp; <a href="/assets/thesis.pdf" target="_blank">Development of a Forensic Parser for LevelDB</a> <span class="year">2025</span></li>
+                    <li>Article:&nbsp; <a href="/powershell-obfuscation.html">PowerShell Obfuscation</a> <span class="year">2023</span></li>
+                    <li>Bachelor’s Thesis:&nbsp; <a href="https://www.grin.com/document/262713" target="_blank" rel="noreferrer">Cybercrime: Eine Gefährdung der Sicherheit im Informationszeitalter?</a> <span class="year">2013</span></li>
                 </ul>
             </footer>
         </div>

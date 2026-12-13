@@ -43,15 +43,19 @@
                 padding-left: 1.5rem;
             }
 
-            nav#toc li::before {
+            /* the number is part of the link, so the current-entry bar spans both */
+            nav#toc a::before {
                 counter-increment: item;
+                /* inline-block: the hover underline stays on the text */
+                display: inline-block;
+                white-space: pre;
             }
 
-            nav#toc details>ol>li::before {
+            nav#toc details>ol>li>a::before {
                 content: counter(item) ". ";
             }
 
-            nav#toc ol ol li::before {
+            nav#toc ol ol a::before {
                 content: counters(item, ".") " ";
             }
 
@@ -63,12 +67,50 @@
 
             nav#toc {
                 margin-top: var(--default-font-size);
+                /* dimmed, so the list doesn't compete with the content */
+                color: color-mix(in srgb, var(--fg) 60%, transparent);
             }
 
             /* navigation, not links to read: text color visited or not, underline on hover */
             nav#toc a {
                 color: inherit;
                 text-decoration: none;
+                display: block;
+                position: relative;
+                /* room for the bar on every entry, so marking one doesn't move its text */
+                padding-left: 0.8rem;
+            }
+
+            /* the section being read, set by the script; inset from the line box,
+               whose half-leading would put the bar above the text */
+            nav#toc a[aria-current]::after {
+                content: "";
+                position: absolute;
+                left: 0;
+                top: 0.3em;
+                bottom: 0.15em;
+                width: 3px;
+                background: currentColor;
+            }
+
+            /* where supported, the link is trimmed to the capitals of its first line and the
+               baseline of its last, and the padding puts the trimmed space back: the bar then
+               spans exactly the text, in any font */
+            @supports (text-box: trim-both cap alphabetic) {
+                nav#toc a {
+                    text-box: trim-both cap alphabetic;
+                    padding-block: calc((1lh - 1cap) / 2);
+                }
+
+                nav#toc a[aria-current]::after {
+                    top: calc((1lh - 1cap) / 2);
+                    bottom: calc((1lh - 1cap) / 2);
+                }
+            }
+
+            nav#toc a:hover,
+            nav#toc a[aria-current] {
+                color: var(--fg);
             }
 
             nav#toc a:hover {
@@ -85,8 +127,8 @@
                 margin-bottom: 2rem;
             }
 
-            /* Layout for TOC on the right */
-            @media (min-width: 800px) {
+            /* TOC on the right; from 1100px, as the content is 80ch wide */
+            @media (min-width: 1100px) {
                 main {
                     display: grid;
                     grid-template-columns: 1fr 230px;
@@ -101,8 +143,8 @@
                     grid-row: 1 / span 2;
                     margin-top: 0;
                     position: sticky;
-                    top: 1rem;
-                    max-height: calc(100dvh - 2rem);
+                    top: calc(var(--header-height) + 1rem);
+                    max-height: calc(100dvh - var(--header-height) - 2rem);
                     overflow-y: auto;
                 }
 
@@ -130,35 +172,19 @@
     <body>
         <div id="wrapper">
             <header id="logo">
-                <a href="/">
-                    <span class="site-name">huebi.dev</span>
+                <a href="/" aria-label="huebi.dev">
+                    <span class="site-name">huebi<span>dev</span></span>
                 </a>
-                <button id="theme-switch" aria-label="Toggle theme">
-                    <!-- Icons from Lucide (ISC & MIT License): https://lucide.dev/license -->
-                    <svg id="sun-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="4" />
-                        <path d="M12 2v2" />
-                        <path d="M12 20v2" />
-                        <path d="m4.93 4.93 1.41 1.41" />
-                        <path d="m17.66 17.66 1.41 1.41" />
-                        <path d="M2 12h2" />
-                        <path d="M20 12h2" />
-                        <path d="m6.34 17.66-1.41 1.41" />
-                        <path d="m19.07 4.93-1.41 1.41" />
-                    </svg>
-                    <svg id="moon-icon" style="display:none" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" />
-                    </svg>
-                </button>
+                <button id="theme-switch" aria-label="Toggle theme"></button>
             </header>
 
             <main>
                 <div class="title">
                     <h1>PowerShell Obfuscation</h1>
-                    <time datetime="2023-05-02">2 May 2023</time>
+                    <time datetime="2023-05-02">May 2023</time>
                 </div>
 
-                <nav id="toc">
+                <nav id="toc" data-media="(min-width: 1100px)">
                     <details open>
                         <summary>Table of Contents</summary>
                         <ol>

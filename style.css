@@ -15,11 +15,18 @@
     --bg: var(--light-color);
 
     --default-font-size: 1rem;
-    --content-width: 60ch;
+    /* section headings, also the site name and the theme switch */
+    --h2-font-size: 1.375rem;
+    /* the home page sets 60ch */
+    --content-width: 80ch;
     --default-border-radius: 4px;
 
     --spacing-large: 5rem;
     --spacing-double: calc(var(--default-font-size) * 2);
+
+    /* the site name row, which stays at the top of the window while scrolling */
+    --header-height: 4rem;
+    --header-padding: calc((var(--header-height) - var(--h2-font-size)) / 2);
 }
 
 [data-theme="dark"] {
@@ -58,8 +65,8 @@ h4 {
     margin-top: 2.5em;
     margin-bottom: 0.5em;
     line-height: 1.25;
-    /* breathing room above headings reached through #anchor links */
-    scroll-margin-top: 1.5rem;
+    /* breathing room above headings reached through #anchor links, below the header */
+    scroll-margin-top: calc(var(--header-height) + 1.5rem);
 }
 
 :is(main h1, h2, h3, h4):first-child {
@@ -73,7 +80,7 @@ main h1 {
 
 /* sections */
 h2 {
-    font-size: 1.375rem;
+    font-size: var(--h2-font-size);
 }
 
 /* subsections */
@@ -83,6 +90,14 @@ h3 {
 
 footer h2 {
     font-size: var(--default-font-size);
+}
+
+/* the date after a work's title, kept out of the link */
+footer .year {
+    margin-left: 0.25em;
+    font-size: 0.875em;
+    color: color-mix(in srgb, var(--fg) 60%, transparent);
+    white-space: nowrap;
 }
 
 img {
@@ -132,6 +147,11 @@ ul {
     & main {
         margin-block: var(--spacing-large);
     }
+
+    /* the header's padding is part of the space above main */
+    & #logo + main {
+        margin-top: calc(var(--spacing-large) - var(--header-padding));
+    }
 }
 
 .content-wrapper {
@@ -140,8 +160,19 @@ ul {
 
 #logo {
     display: flex;
-    align-items: center;
-    margin-top: var(--spacing-large);
+    /* baseline, so the theme dot can sit on the name's baseline */
+    align-items: baseline;
+    /* stays at the top while scrolling; the padding keeps the name where it was */
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: var(--header-height);
+    padding-top: var(--header-padding);
+    margin-top: calc(var(--spacing-large) - var(--header-padding));
+    /* the background spans the whole window width, hiding the content scrolled under it */
+    background-color: var(--bg);
+    box-shadow: 0 0 0 100vmax var(--bg);
+    clip-path: inset(0 -100vmax);
 
     /* flex drops the line-box strut, which left descender space below the name;
        the name is then a flex item and would inherit the link's underline */
@@ -154,27 +185,56 @@ ul {
     & .site-name {
         display: inline-block;
         font-weight: bold;
-        font-size: calc(var(--default-font-size) * 1.5);
+        font-size: var(--h2-font-size);
         line-height: 1;
         color: var(--fg);
+
+        /* no dot before the domain ending, it is dimmed instead */
+        & > span {
+            color: color-mix(in srgb, var(--fg) 45%, transparent);
+        }
     }
 }
 
 button#theme-switch {
-    display: flex;
-    align-items: center;
+    /* the site name's font, so the button's line matches the name's */
+    font: inherit;
+    font-weight: bold;
+    font-size: var(--h2-font-size);
+    line-height: 1;
     color: var(--fg);
     background-color: var(--bg);
     border-radius: var(--default-border-radius);
-    border-color: transparent;
-    padding: 4px;
-    margin-left: .5rem;
+    border: 0;
+    /* a touch target well over 24px around the small dot; the margins take the
+       padding back, so the header row keeps its height; the dot stands a full em
+       after the name, so it doesn't read as a period */
+    padding: 10px;
+    margin-block: -10px;
+    margin-left: calc(1em - 10px);
+    margin-right: -10px;
+    cursor: pointer;
 
+    /* a dot in the text color: dark in the light theme, bright in the dark one;
+       on the baseline and as tall as the name's x-height, rounded to whole pixels
+       so it covers the same pixel rows as the letters in any font */
+    &::before {
+        content: "";
+        display: inline-block;
+        vertical-align: baseline;
+        width: 1ex;
+        height: 1ex;
+        width: round(1ex, 1px);
+        height: round(1ex, 1px);
+        border-radius: 50%;
+        background-color: currentColor;
+    }
+
+    /* on hover a ring: the background color, outlined in the text color */
     @media (hover: hover) {
-        &:hover {
-            color: var(--bg);
-            background-color: var(--fg);
-            cursor: pointer;
+        &:hover::before {
+            background-color: var(--bg);
+            box-shadow: inset 0 0 0 1.5px currentColor;
         }
     }
 }
@@ -191,6 +251,10 @@ button#theme-switch {
 
 code:not(pre code) {
     font-family: ui-monospace, monospace;
+    /* a light tint, so short snippets stand out from the prose */
+    padding: 0 0.25em;
+    border-radius: 3px;
+    background-color: color-mix(in srgb, var(--fg) 7%, transparent);
 }
 
 @media (min-width: 800px) {

@@ -14,11 +14,6 @@
             document.documentElement.setAttribute('data-theme', savedTheme);
         </script>
         <style>
-            /* hex dumps and tables need more room than prose */
-            .content-wrapper {
-                max-width: 80ch;
-            }
-
             code,
             sup {
                 line-height: 0;
@@ -41,7 +36,9 @@
             .hexdump {
                 font-family: ui-monospace, monospace;
                 font-size: 0.85rem;
-                line-height: 1.6;
+                /* whole pixels, so the highlights snap alike in every row and the gaps between rows
+                   match; 1px more than 1.6em gives a 2px gap */
+                line-height: calc(round(1.6em, 1px) + 1px);
                 margin-block: 1.5rem;
                 overflow-x: auto;
                 /* scroll inside instead of widening the page */
@@ -60,6 +57,18 @@
                 padding: 1px 0;
             }
 
+            /* rounded like inline code, only where a field starts and ends, so a field
+               that wraps to the next row stays square at the wrap */
+            .hexdump span[data-start] {
+                border-start-start-radius: 3px;
+                border-end-start-radius: 3px;
+            }
+
+            .hexdump span[data-end] {
+                border-start-end-radius: 3px;
+                border-end-end-radius: 3px;
+            }
+
             .hexdump .error {
                 color: red;
             }
@@ -69,7 +78,7 @@
             .legend {
                 overflow-x: auto;
                 contain: inline-size;
-                font-size: 0.9rem;
+                font-size: 0.85rem;
                 margin-block: 1.5rem var(--default-font-size);
             }
 
@@ -104,6 +113,13 @@
                 background: var(--c);
                 color: var(--chip-fg, lch(from var(--c) calc((50 - l) * infinity) 0 0));
                 padding: 1px 0.3em;
+                border-radius: 3px;
+                box-decoration-break: clone;
+            }
+
+            .legend .error {
+                background: none;
+                color: red;
             }
 
             .legend dl {
@@ -120,6 +136,11 @@
             .legend dt {
                 text-align: right;
                 font-family: ui-monospace, monospace;
+            }
+
+            /* byte sequences and text start at the same character, as they can differ in length */
+            .legend dl.left dt {
+                text-align: left;
             }
 
             /* format list, filled by the script */
@@ -140,18 +161,22 @@
                 flex: 1 0 auto;
                 display: flex;
             }
-            nav#toc a {
+            nav#toc li a {
                 flex: 1;
                 /* navigation, not a link to read: same color visited or not */
                 color: inherit;
                 text-align: center;
                 text-decoration: none;
-                padding: 0 0.4em;
-                border-radius: var(--default-border-radius);
-                background: color-mix(in srgb, var(--fg) 8%, transparent);
+                padding: 0.15em 0.4em;
+                border-radius: 3px;
+                /* outlined, inset so it takes no room */
+                box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 10%, transparent);
             }
-            nav#toc a:hover {
-                background: color-mix(in srgb, var(--fg) 16%, transparent);
+            /* hovered, and the section being read (set by the script): tinted like inline code */
+            nav#toc li a:is(:hover, [aria-current]) {
+                box-shadow: none;
+                background: color-mix(in srgb, var(--fg) 7%, transparent);
+                color: var(--fg);
             }
             /* the title sits outside the content, so the first section heading
                is a first child; keep its usual space above */
@@ -161,6 +186,8 @@
 
             nav#toc {
                 margin-top: var(--default-font-size);
+                /* dimmed, so the list doesn't compete with the content */
+                color: color-mix(in srgb, var(--fg) 60%, transparent);
             }
 
             nav#toc summary {
@@ -168,10 +195,28 @@
                 font-weight: bold;
                 margin-bottom: 0.5rem;
             }
+            /* number of formats, dimmed further instead of set in parentheses */
+            nav#toc summary .count {
+                font-size: 0.85rem;
+                font-weight: normal;
+                color: color-mix(in srgb, var(--fg) 45%, transparent);
+            }
             nav#toc>details>ol {
+                margin-bottom: 1.5rem;
+            }
+            /* link to the resources section, set like the summary above it */
+            nav#toc .resources {
+                font-weight: bold;
                 margin-bottom: 2rem;
             }
-            /* list on the right; later than on other pages, as the hex dumps need 80ch */
+            nav#toc .resources a {
+                color: inherit;
+                text-decoration: none;
+            }
+            nav#toc .resources a:is(:hover, [aria-current]) {
+                color: var(--fg);
+            }
+            /* list on the right; from 1100px, as the content is 80ch wide */
             @media (min-width: 1100px) {
                 main {
                     display: grid;
@@ -186,8 +231,8 @@
                     grid-row: 1 / span 2;
                     margin-top: 0;
                     position: sticky;
-                    top: 1rem;
-                    max-height: calc(100dvh - 2rem);
+                    top: calc(var(--header-height) + 1rem);
+                    max-height: calc(100dvh - var(--header-height) - 2rem);
                     overflow-y: auto;
                 }
                 .title {
@@ -217,26 +262,10 @@
     <body>
         <div id="wrapper">
             <header id="logo">
-                <a href="/">
-                    <span class="site-name">huebi.dev</span>
+                <a href="/" aria-label="huebi.dev">
+                    <span class="site-name">huebi<span>dev</span></span>
                 </a>
-                <button id="theme-switch" aria-label="Toggle theme">
-                    <!-- Icons from Lucide (ISC & MIT License): https://lucide.dev/license -->
-                    <svg id="sun-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="4" />
-                        <path d="M12 2v2" />
-                        <path d="M12 20v2" />
-                        <path d="m4.93 4.93 1.41 1.41" />
-                        <path d="m17.66 17.66 1.41 1.41" />
-                        <path d="M2 12h2" />
-                        <path d="M20 12h2" />
-                        <path d="m6.34 17.66-1.41 1.41" />
-                        <path d="m19.07 4.93-1.41 1.41" />
-                    </svg>
-                    <svg id="moon-icon" style="display:none" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" />
-                    </svg>
-                </button>
+                <button id="theme-switch" aria-label="Toggle theme"></button>
             </header>
 
             <main>
@@ -248,6 +277,7 @@
                         <summary>Formats</summary>
                         <ol></ol>
                     </details>
+                    <p class="resources"><a href="#resources">Resources</a></p>
                 </nav>
                 <div class="content-wrapper">
 
@@ -275,18 +305,42 @@ f3fe1287dd01150601002080a4810000
 black              | Signature          | 6*uint8  | `37 7a bc af 27 1c`
 darkblue           | Format version     | 2*uint8  | Major and minor, currently `00 04`
 orange             | Start header CRC   | 1*uint32 | CRC-32 of the next 20 bytes
-gold               | Next header offset | 1*uint64 | Counted from the end of these first 32 bytes
+gold               | Next header offset | 1*uint64 | Counted from offset 0x20, the end of the start header
 yellow             | Next header size   | 1*uint64 |
-greenyellow        | Next header CRC    | 1*uint32 | CRC-32 of the header at the end
-...                | Packed streams     |          | Compressed file data, here 306 bytes of LZMA2
+greenyellow        | Next header CRC    | 1*uint32 | CRC-32 of the end header
+...                | Packed streams     |          | Compressed file data
 lightskyblue       | Header ID          | 1*uint8
                                                        0x01 = Header
                                                        0x17 = Encoded header, itself compressed
-plum            30 | Main streams info  |          | ID `04`, closed by `00`: packed size, coders (`21` = LZMA2), unpacked size, CRC-32 of each file
-thistle         50 | Files info         |          | ID `05`, closed by `00`: number of files, names in UTF-16, modification times, attributes
-aquamarine         | End                | 1*uint8  | `00`
+plum               | Main streams info  | 1*uint8  | `04`
+thistle          7 | Pack info          |          | ID `06`, closed by `00`: offset of the [Packed streams] from the end of the start header (0), their number (1) and sizes (`09`: 306)
+aquamarine       6 | Coders info        |          | ID `07`, folders `0b`: 1 folder, inline (`00`), 1 coder, flags `21` = 1-byte [Coder ID] with properties
+mediumpurple     1 | Coder ID           | n*uint8  |
+                                                       00 = Copy
+                                                       03 = Delta
+                                                       04 = BCJ, x86 executables
+                                                       21 = LZMA2
+                                                       03 01 01 = LZMA
+                                                       03 03 01 1b = BCJ2
+                                                       03 04 01 = PPMd
+                                                       04 01 08 = Deflate
+                                                       04 01 09 = Deflate64
+                                                       04 02 02 = BZip2
+                                                       06 f1 07 01 = 7zAES: AES-256 + SHA-256
+lightsalmon      2 | Coder properties   |          | Size 1, then `00`: LZMA2 dictionary of 4 KiB
+khaki            4 | Unpack sizes       |          | ID `0c`: 400, then `00` closes the [Coders info]
+pink             8 | Substreams info    |          | ID `08`, closed by `00`: CRC-32 of each file (`0a`, all defined)
+palegreen          | End                | 1*uint8  | `00`, closes the [Main streams info]
+wheat              | Files info         | 1*uint8  | `05`
+lavender         1 | Number of files    |          | 1
+peachpuff       12 | Dummy              |          | ID `19`, size 10, zero bytes
+powderblue      15 | Names              |          | ID `11`, size 13, inline (`00`), `a.txt` in UTF-16 with a null terminator
+cornflowerblue  12 | Modification times |          | ID `14`, size 10, all defined (`01`), inline (`00`), 100 ns steps since 1601 (FILETIME)
+darkseagreen     8 | Attributes         |          | ID `15`, size 6, all defined (`01`), inline (`00`), Windows attributes, with the Unix mode in the top 16 bits when bit `0x8000` is set
+sandybrown         | End                | 1*uint8  | `00`, closes the [Files info]
+silver             | End                | 1*uint8  | `00`
 </pre>
-<p>The header sits at the end of the archive, so 7-Zip can write the file data first and add the file list once it's complete. Readers don't search for it: the start header gives its offset, size and CRC. The header is made of blocks that each start with an ID byte and end with <code>00</code>, and blocks can contain further blocks. Numbers in the header are variable-length, the leading 1 bits of the first byte count the extra bytes: <code>81 32</code> is 306. Archives with many files compress the header as well; it then starts with <code>17</code> and only says where the packed header is.</p>
+<p>Numbers in the header are variable-length: the leading 1 bits of the first byte count the extra bytes, so <code>81 32</code> is 306. For archives with more than one file, 7-Zip compresses the header and stores it as one more packed stream before the end header. The end header then starts with <code>17</code> and holds only the pack and coders info to unpack it.</p>
 
 <h2 id="bmp">BMP</h2>
 <pre class="info">
@@ -311,14 +365,14 @@ darkblue           | File size             | `bfSize`                     | 1*ui
 -                  | Reserved              | `bfReserved1`, `bfReserved2` | 2*uint16 |
 orange             | Pixel data offset     | `bfOffBits`                  | 1*uint32 | From the start of the file
 gold               | Header size           | `biSize`                     | 1*uint32 | Tells which header version follows
-                                                                                       12 = `BITMAPCOREHEADER`, OS/2
+                                                                                       12 = `BITMAPCOREHEADER`, Windows 2.0, OS/2 1.x
                                                                                        40 = `BITMAPINFOHEADER`
                                                                                        108 = `BITMAPV4HEADER`, adds color masks and color space
                                                                                        124 = `BITMAPV5HEADER`, adds an ICC profile
 yellow             | Width                 | `biWidth`                    | 1*int32  | In pixels
 greenyellow        | Height                | `biHeight`                   | 1*int32  | In pixels; positive means the rows are stored bottom-up, negative top-down
 -                  | Planes                | `biPlanes`                   | 1*uint16 | Always 1
-lightskyblue       | Bits per pixel        | `biBitCount`                 | 1*uint16 | 1, 4 or 8 with a color table; 16, 24 or 32
+lightskyblue       | Bits per pixel        | `biBitCount`                 | 1*uint16 | 0 with `BI_JPEG` or `BI_PNG`; 1, 4 or 8 with a color table; 16, 24 or 32
 plum               | Compression           | `biCompression`              | 1*uint32
                                                                                        0 = `BI_RGB`, none
                                                                                        1 = `BI_RLE8`
@@ -328,15 +382,15 @@ plum               | Compression           | `biCompression`              | 1*ui
                                                                                        5 = `BI_PNG`
 thistle            | Image size            | `biSizeImage`                | 1*uint32 | In bytes, may be 0 for `BI_RGB`
 aquamarine         | Horizontal resolution | `biXPelsPerMeter`            | 1*int32  | Pixels per meter
-tomato             | Vertical resolution   | `biYPelsPerMeter`            | 1*int32  | Pixels per meter
+mediumpurple       | Vertical resolution   | `biYPelsPerMeter`            | 1*int32  | Pixels per meter
 lightsalmon        | Colors used           | `biClrUsed`                  | 1*uint32 | Color table entries, 0 = all for the bit depth
 khaki              | Important colors      | `biClrImportant`             | 1*uint32 | 0 = all
-pink               | Bottom row            |                              | 6*uint8  | 2 pixels in BGR order, `00 00 ff` is red
+pink               | Bottom row            |                              | 6*uint8  | Stored first, as the [Height] is positive: 2 pixels in BGR order, `00 00 ff` is red
 -                  | Padding               |                              | 2*uint8  | Rows are padded to a multiple of 4 bytes
-palegreen          | Top row               |                              | 6*uint8  |
+palegreen          | Top row               |                              | 6*uint8  | Stored last: 2 more red pixels
 -                  | Padding               |                              | 2*uint8  |
 </pre>
-<p>Without the 14-byte file header the same structure is a DIB, the form used inside <a href="#ico">ICO</a> files and on the Windows clipboard. With 8 bits per pixel or less, a color table of 4 bytes per entry (blue, green, red, 0) follows the header.</p>
+<p>Without the 14-byte file header the rest is a DIB, the form used inside <a href="#ico">ICO</a> files and on the Windows clipboard. With 8 bits per pixel or less, a color table follows the info header, 4 bytes per entry (blue, green, red, 0), or 3 with the 12-byte info header. With the 40-byte info header, <code>BI_BITFIELDS</code> puts three 4-byte masks for red, green and blue directly after it.</p>
 
 <h2 id="bzip2">BZIP2</h2>
 <pre class="info">
@@ -348,20 +402,24 @@ Specification: none, described by <a href="https://github.com/dsnet/compress/blo
 Byte-order: Big-endian, the compressed data is a bit stream, most significant bit first
 </pre>
 <pre class="hexdump">
-425a68393141592653591d5e59d50000
-00c10000100060200021981984617724
-53850901d5e59d50
+425a683931415926535954fe59000000
+04d3800010400004003b7ffff0200022
+86a64d1e84613d4f6a0a68d0068000cc
+e54e0286ea1b17724538509054fe5900
 </pre>
 <pre class="legend">
-                   | Field       | Type     | Description
-black              | Signature   | 2*char   | `BZ`
-darkblue           | Version     | 1*char   | `h`, Huffman coding
-orange             | Block size  | 1*char   | `1` to `9`, in units of 100 kB
-gold               | Block magic | 6*uint8  | `31 41 59 26 53 59`
-yellow             | Block CRC   | 1*uint32 | CRC-32 of the uncompressed block
--               26 | Bit stream  |          | Huffman tables and data, then the end-of-stream marker and the CRC of the whole stream, not byte-aligned
+                   | Field                | Type     | Description
+black              | Signature            | 2*char   | `BZ`
+darkblue           | Version              | 1*char   | `h`, Huffman coding
+orange             | Block size           | 1*char   | `1` to `9`, in units of 100 kB
+gold               | Block magic          | 6*uint8  | `31 41 59 26 53 59`
+yellow             | Block CRC            | 1*uint32 | CRC-32/BZIP2 of the uncompressed block
+yellowgreen     33 | Block tables         |          | Randomised flag (1 bit), BWT origin pointer (24 bits), bitmap of the used byte values, Huffman tables and selectors
+...                | Compressed data      |          | Huffman-coded, ending with the end-of-block symbol
+tomato             | End-of-stream marker | 6*uint8  | `17 72 45 38 50 90`
+pink               | Stream CRC           | 1*uint32 | Combined from the block CRCs
 </pre>
-<p>The block magic is π in BCD, and the end-of-stream marker <code>17 72 45 38 50 90</code> is √π. The marker is not byte-aligned: here it starts in the middle of byte <code>0x1d</code>, as <code>61 77 24 53 85 09 01</code>.</p>
+<p>Each block is run-length encoded, Burrows–Wheeler transformed, move-to-front coded, run-length encoded again and Huffman coded. The block magic <code>31 41 59 26 53 59</code> spells the digits of π (3.14159265359), and the end-of-stream marker <code>17 72 45 38 50 90</code> those of √π (1.77245385090). After the block CRC, fields are not byte-aligned; here the compressed data and the end-of-stream marker happen to start on a full byte. The stream CRC starts at 0 and, for each block, is rotated left by 1 bit and XORed with the block CRC, so with a single block it equals the block CRC. pbzip2 writes several streams back to back, each with its own header and trailer.</p>
 
 <h2 id="e01">E01</h2>
 <pre class="info">
@@ -392,18 +450,21 @@ yellow             | Section type        | 16*char
                                                       `header2` = Case data, UTF-16
                                                       `header` = Case data, ASCII
                                                       `volume` = Media size and chunk size
+                                                      `disk` = Same as `volume`, written by FTK Imager
+                                                      `data` = Copy of `volume`
                                                       `sectors` = Media data
                                                       `table` = Offsets of the chunks
+                                                      `table2` = Copy of `table`
                                                       `hash` = MD5 of the media
                                                       `next` = Last section, more segments follow
                                                       `done` = Last section of the last segment
 greenyellow        | Next section offset | 1*uint64 | From the start of the segment file
-lightskyblue       | Section size        | 1*uint64 | Including this 76-byte descriptor
+lightskyblue       | Section size        | 1*uint64 | Including [Section type] through [Checksum]
 -                  | Padding             | 40*uint8 |
-plum               | Checksum            | 1*uint32 | Adler-32 of the descriptor before this field
+plum               | Checksum            | 1*uint32 | Adler-32 of [Section type] through [Padding]
 ...                | Rest of the file    |          | zlib-compressed case data, then further sections
 </pre>
-<p>The file is a chain of sections, each starting with a descriptor that points to the next. Case number, examiner, notes and acquisition dates are tab-separated text in the zlib-compressed <code>header</code> and <code>header2</code> sections. The media data is split into chunks, usually 32 KiB, each either zlib-compressed or stored with an Adler-32. Every segment file starts with the same 13 bytes, only the segment number counts up. EnCase 7 introduced Ex01 with the signature <code>45 56 46 32 0d 0a 81 00</code> (<code>EVF2</code>) and a different layout.</p>
+<p>The file is a chain of sections, each starting with a descriptor that points to the next. Case number, examiner, notes and acquisition dates are tab-separated text in the zlib-compressed <code>header</code> and <code>header2</code> sections. The media data is split into chunks, usually 32 KiB, each stored either zlib-compressed or uncompressed with an appended Adler-32 checksum. EnCase 7 introduced Ex01 with the signature <code>45 56 46 32 0d 0a 81 00</code> (<code>EVF2</code>) and a different layout.</p>
 
 <h2 id="elf">ELF</h2>
 <pre class="info">
@@ -426,7 +487,7 @@ black              | Signature                 | 4*uint8  | `7f 45 4c 46`
 darkblue           | Class                     | 1*uint8
                                                               1 = 32-bit
                                                               2 = 64-bit
-orange             | Data encoding             | 1*uint8  | Byte order of all following fields
+orange             | Data encoding             | 1*uint8  | Byte order of the rest of the file
                                                               1 = Little-endian
                                                               2 = Big-endian
 gold               | Version                   | 1*uint8  | 1
@@ -449,18 +510,18 @@ plum               | Machine                   | 1*uint16
                                                            0xf3 = RISC-V
 thistle            | Version                   | 1*uint32 | 1
 aquamarine         | Entry point               | 1*uint64 | Virtual address where execution starts
-tomato             | Program header offset     | 1*uint64 | From the start of the file
+mediumpurple       | Program header offset     | 1*uint64 | From the start of the file
 lightsalmon        | Section header offset     | 1*uint64 | From the start of the file
 khaki              | Flags                     | 1*uint32 | Processor-specific
 pink               | Header size               | 1*uint16 | 64, or 52 for 32-bit
-palegreen          | Program header entry size | 1*uint16 |
+palegreen          | Program header entry size | 1*uint16 | 56, or 32 for 32-bit
 wheat              | Program header count      | 1*uint16 |
-lavender           | Section header entry size | 1*uint16 |
+lavender           | Section header entry size | 1*uint16 | 64, or 40 for 32-bit
 peachpuff          | Section header count      | 1*uint16 |
 powderblue         | Section name table index  | 1*uint16 | Section that holds the section names
 ...                | Headers, code and data    |          | Program headers (segments to load), sections and the section header table
 </pre>
-<p>The 32-bit variant uses 4-byte addresses and offsets, so its header is 52 bytes and every field after the entry point moves. Executables, shared libraries, object files and core dumps share the format; the type field tells them apart.</p>
+<p>The 32-bit variant uses 4-byte addresses and offsets, so every field after the entry point moves.</p>
 
 <h2 id="flac">FLAC</h2>
 <pre class="info">
@@ -482,25 +543,28 @@ black              | Signature         | 4*char   | `fLaC`
 darkblue           | Block type        | 1*uint8  | Top bit set on the last metadata block
                                                      0 = Stream info, always first
                                                      1 = Padding
+                                                     2 = Application
                                                      3 = Seek table
                                                      4 = Vorbis comment, the tags
+                                                     5 = Cuesheet
                                                      6 = Picture, e.g. cover art
+                                                   127 = Forbidden
 orange           3 | Block length      | 1*uint24 | 34
 gold               | Min block size    | 1*uint16 | In samples
 yellow             | Max block size    | 1*uint16 | Equal to the minimum for a fixed block size
 greenyellow      3 | Min frame size    | 1*uint24 | In bytes, 0 if unknown
 lightskyblue     3 | Max frame size    | 1*uint24 | In bytes, 0 if unknown
-plum               | Stream format     | 8*uint8  | Bit-packed
-                                                     20 bits = Sample rate in Hz, here 44100
-                                                     3 bits = Channels − 1
-                                                     5 bits = Bits per sample − 1
-                                                     36 bits = Total samples per channel, 0 if unknown
-thistle            | MD5               | 16*uint8 | Of the decoded audio, to verify decoding
+plum               | Stream format     | 8*uint8  | Bit masks (44.1 kHz, mono, 16 bits, 4410 samples in this example)
+                                                     0xfffff00000000000 = Sample rate in Hz
+                                                     0x00000e0000000000 = Channels minus 1
+                                                     0x000001f000000000 = Bits per sample minus 1
+                                                     0x0000000fffffffff = Total samples per channel, 0 if unknown
+thistle            | MD5               | 16*uint8 | Of the decoded audio, to verify decoding, 0 if unknown
 darkblue           | Block type        | 1*uint8  | 4, Vorbis comment
 orange           3 | Block length      | 1*uint24 | 14
 ...                | Rest of the file  |          | Vendor string and tags, padding block (`81`, last), then audio frames starting with `ff f8`
 </pre>
-<p>Every metadata block has this 4-byte header, so a tag editor can grow the tags into the padding without rewriting the audio. Some taggers put an ID3v2 tag (<code>ID3</code>) before <code>fLaC</code>, and decoders skip it. FLAC streams in Ogg start with the packet <code>7f FLAC</code>, followed by the same <code>fLaC</code> and stream info.</p>
+<p>Some taggers put an ID3v2 tag (<code>ID3</code>) before <code>fLaC</code>. FLAC streams in Ogg start with the packet <code>7f FLAC</code>, a 2-byte version and a 2-byte header count, then the same <code>fLaC</code> and stream info.</p>
 
 <h2 id="gif">GIF</h2>
 <pre class="info">
@@ -525,16 +589,16 @@ gold               | Logical screen width   | 1*uint16 | In pixels
 yellow             | Logical screen height  | 1*uint16 | In pixels
 orange             | Packed fields          | 1*uint8  | Bit masks
                                                            0x80 = Global color table present
-                                                           0x70 = Color resolution − 1
+                                                           0x70 = Color resolution minus 1
                                                            0x08 = Global color table sorted by importance
                                                            0x07 = Global color table size: 2<sup>n+1</sup> entries
 greenyellow        | Background color index | 1*uint8  | Index into the global color table
 lightskyblue       | Pixel aspect ratio     | 1*uint8  | (n + 15) / 64
                                                            0 = Not given
-...                | Color table and image  |          | Global color table (3 bytes per color), extension blocks (`21`), image descriptor (`2c`) and LZW-compressed image data
+...                | Color table and image  |          | Global color table (3 bytes per color), extension blocks (`21`), image descriptor (`2c`), optional local color table and LZW-compressed image data
 tomato             | Trailer                | 1*uint8  | Always `3b`
 </pre>
-<p>GIF89a files can contain extension blocks (starting with <code>21</code>) before the image, e.g. for animation.</p>
+<p>GIF87a already defined the <code>21</code> extension block, GIF89a defined the first extensions. An animation is a series of images, each preceded by a Graphic Control Extension (<code>21 f9</code>) with its delay time. Looping comes from the <code>NETSCAPE2.0</code> application extension (<code>21 ff</code>), which isn't part of the spec.</p>
 
 <h2 id="gzip">GZIP</h2>
 <pre class="info">
@@ -557,11 +621,11 @@ darkblue        | Compression method | `CM`      | 1*uint8
                                                                             0-7 = Reserved
                                                                             8 = Deflate
 orange          | Flags              | `FLG`     | 1*uint8
-                                                                            0x01 = `FTEXT`
-                                                                            0x02 = `FHCRC`
-                                                                            0x04 = `FEXTRA`
-                                                                            0x08 = `FNAME`
-                                                                            0x10 = `FCOMMENT`
+                                                                            0x01 = `FTEXT`, probably text
+                                                                            0x02 = `FHCRC`, header CRC16 before the [Compressed data]
+                                                                            0x04 = `FEXTRA`, 2-byte length and extra field after [Operating system]
+                                                                            0x08 = `FNAME`, file name after the extra field
+                                                                            0x10 = `FCOMMENT`, 0-terminated comment after the file name
                                                                             0x20 = Reserved, must be 0
                                                                             0x40 = Reserved, must be 0
                                                                             0x80 = Reserved, must be 0
@@ -587,8 +651,8 @@ greenyellow     | Operating system   | `OS`      | 1*uint8
                                                                             13 = Acorn RISCOS
                                                                             255 = Unknown
 lightskyblue 10 | Original file name |           | 0-terminated string | ISO 8859-1, only if `FNAME` is set
-...             | Compressed data    |           | n*uint8             | Deflate stream
-tomato          | CRC-32             | `CRC32`   | 1*uint32            | Of the uncompressed data
+...             | Compressed data    |           |                     | Deflate stream
+mediumpurple    | CRC-32             | `CRC32`   | 1*uint32            | Of the uncompressed data
 lightsalmon     | Uncompressed size  | `ISIZE`   | 1*uint32            | Modulo 2<sup>32</sup> (wraps at 4 GiB)
 </pre>
 <p>A .gz file can hold several members back to back; each one starts with its own header.</p>
@@ -639,9 +703,9 @@ Byte-order: Big-endian
 black              | Signature        | 4*char   | `icns`
 darkblue           | File size        | 1*uint32 | In bytes
 orange             | Entry type       | 4*char   | `TOC `, table of contents
-gold               | Entry size       | 1*uint32 | Including this 8-byte header
+gold               | Entry size       | 1*uint32 | Including [Entry type] and [Entry size]
 yellow             | Listed type      | 4*char   | `ic07`
-greenyellow        | Listed size      | 1*uint32 |
+greenyellow        | Listed size      | 1*uint32 | [Entry size] of that type
 -               56 | Further listings |          | 7 more types with their sizes
 orange             | Entry type       | 4*char
                                                    `ic07` = 128 × 128
@@ -653,10 +717,10 @@ orange             | Entry type       | 4*char
                                                    `ic13` = 128 × 128 @2x
                                                    `ic14` = 256 × 256 @2x
 gold               | Entry size       | 1*uint32 |
-lightskyblue       | Image data       | 8*uint8  | `89 50 4e 47 0d 0a 1a 0a`, a complete PNG
+-                  | Image data       | 8*uint8  | `89 50 4e 47 0d 0a 1a 0a`, a complete PNG
 ...                | Rest of the file |          | The other entries
 </pre>
-<p>Every entry starts with its type and its size, so readers can skip types they don't know. The types from <code>ic07</code> on hold a complete <a href="#png">PNG</a> or <a href="#jp2">JPEG 2000</a> image. Older types like <code>is32</code> and <code>il32</code> hold RLE-compressed RGB, with the 8-bit mask in a separate entry such as <code>s8mk</code> or <code>l8mk</code>.</p>
+<p>The types from <code>ic07</code> on hold a complete <a href="#png">PNG</a> or <a href="#jp2">JPEG 2000</a> image. Older types like <code>is32</code> and <code>il32</code> hold RLE-compressed RGB, with the 8-bit mask in a separate entry such as <code>s8mk</code> or <code>l8mk</code>.</p>
 
 <h2 id="ico">ICO</h2>
 <pre class="info">
@@ -687,8 +751,8 @@ greenyellow        | Planes           | `wPlanes`              | 1*uint16 | In c
 lightskyblue       | Bits per pixel   | `wBitCount`            | 1*uint16 | In cursors the hotspot y coordinate
 plum               | Image size       | `dwBytesInRes`         | 1*uint32 | In bytes
 thistle            | Image offset     | `dwImageOffset`        | 1*uint32 | From the start of the file
-aquamarine      16 | Second entry     |                        |          | 256 × 256 (width and height 0), 32 bits, 270376 bytes at offset 1166
-tomato             | Header size      | `biSize`               | 1*uint32 | 40, a <a href="#bmp">BMP</a> info header; PNG images start with `89 50 4e 47` here instead
+aquamarine      16 | Second entry     |                        |          | 256 × 256 (width and height 0), 32 bits, 270376 bytes at offset 0x48e
+mediumpurple       | Header size      | `biSize`               | 1*uint32 | 40, a <a href="#bmp">BMP</a> info header; PNG images start with `89 50 4e 47` here instead
 lightsalmon        | Width            | `biWidth`              | 1*int32  | 16
 khaki              | Height           | `biHeight`             | 1*int32  | 32, twice the icon height: the image, then the AND mask
 -                  | Planes           | `biPlanes`             | 1*uint16 | 1
@@ -697,16 +761,16 @@ palegreen          | Compression      | `biCompression`        | 1*uint32 | 0, n
 wheat              | Image size       | `biSizeImage`          | 1*uint32 |
 ...                | Rest of the file |                        |          | Pixels bottom-up, the 1-bit AND mask, then the second image
 </pre>
-<p>Each image is either a BMP without its 14-byte file header or, since Windows Vista, a complete <a href="#png">PNG</a>, which is common for 256 × 256. The 1-bit AND mask after the pixels marks transparent pixels, which is why the BMP height is doubled. Because the signature starts with two zero bytes, it is weak on its own; a count above 0 and plausible entries confirm it.</p>
+<p>Each image is either a BMP without its 14-byte file header or, since Windows Vista, a complete <a href="#png">PNG</a>, which is common for 256 × 256 and has no AND mask.</p>
 
 <h2 id="iso9660">ISO 9660</h2>
 <pre class="info">
 Extension: `.iso`
-Creator: Ecma International and ISO, 1988
+Creator: ECMA, 1986; standardized as ISO 9660, 1988
 Software: xorriso, genisoimage
 Specification: <a href="https://ecma-international.org/publications-and-standards/standards/ecma-119/" target="_blank" rel="noreferrer">ECMA-119</a>
 
-Byte-order: Both, numbers are stored little-endian and then big-endian
+Byte-order: Both, each 16- and 32-bit number is stored little-endian, then again big-endian
 </pre>
 <pre class="hexdump">
 01434430303101004c494e5558202020
@@ -719,10 +783,11 @@ Byte-order: Both, numbers are stored little-endian and then big-endian
 <pre class="legend">
                    | Field                  | Type     | Description
 ...          32768 | System area            |          | 16 sectors of 2048 bytes, not used by ISO 9660
-darkblue           | Volume descriptor type | 1*uint8
+darkblue           | Volume descriptor type | 1*uint8  | The fields after [Version] differ per type, this table lists those of type 1
                                                             0 = Boot record
                                                             1 = Primary volume descriptor
                                                             2 = Supplementary, e.g. Joliet
+                                                            3 = Volume partition descriptor
                                                           255 = Terminator
 black              | Standard identifier    | 5*char   | `CD001`, repeated in every volume descriptor
 orange             | Version                | 1*uint8  | 1
@@ -730,15 +795,15 @@ orange             | Version                | 1*uint8  | 1
 gold               | System identifier      | 32*char  | Space-padded, e.g. `LINUX`
 yellow             | Volume identifier      | 32*char  | The disc label, space-padded
 -                  | Unused                 | 8*uint8  |
-greenyellow        | Volume space size      | 2*uint32 | Number of sectors, little-endian and then big-endian
-...                | Rest of the image      |          | Further volume descriptors, path tables, directories and file data
+greenyellow        | Volume space size      | 2*uint32 | In logical blocks, usually 2048 bytes
+...                | Rest of the image      |          | Rest of the primary volume descriptor, further volume descriptors, path tables, directories and file data
 </pre>
-<p>The signature sits at byte 32769 (<code>0x8001</code>), so tools that only check the first bytes miss it. Hybrid images, e.g. Linux installers, put a boot sector into the system area so the same file also boots from a USB stick.</p>
+<p>The path table, a list of all directories, exists twice: once with all numbers little-endian, once with all numbers big-endian. Hybrid images, e.g. Linux installers, put an MBR, often with a GPT, into the system area, so the same file also boots from a USB stick.</p>
 
 <h2 id="isobmff">ISO Base Media File</h2>
 <pre class="info">
 Extension: `.mp4`, `.m4a`, `.mov`, `.3gp`, `.heic`, `.avif`
-Creator: Apple, 1991, as QuickTime; standardized by ISO/IEC, 2001
+Creator: Apple, 1991, as QuickTime; standardized as MP4 by ISO/IEC, 2001; generalized as ISO/IEC 14496-12, 2004
 Software: FFmpeg, GPAC, Bento4
 Specification: ISO/IEC 14496-12; <a href="https://mp4ra.org/registered-types/brands" target="_blank" rel="noreferrer">registered brands at mp4ra.org</a>
 
@@ -751,7 +816,7 @@ Byte-order: Big-endian
 </pre>
 <pre class="legend">
                    | Field             | Type     | Description
-darkblue           | Box size          | 1*uint32 | Including size and type
+darkblue           | Box size          | 1*uint32 | Including [Box size] through [Compatible brands]
 black              | Signature         | 4*char   | `ftyp`
 orange             | Major brand       | 4*char
                                                     `isom` = ISO base media file
@@ -760,24 +825,25 @@ orange             | Major brand       | 4*char
                                                     `M4A ` = MPEG-4 audio
                                                     `heic` = HEIF image, HEVC-coded
                                                     `avif` = AVIF image, AV1-coded
-gold               | Minor version     | 1*uint32 | Version of the major brand
-yellow             | Compatible brands | 16*char  | Specifications the file also conforms to
+gold               | Minor version     | 1*uint32 | Version of the [Major brand]
+yellow             | Compatible brands | 16*char  | 4 characters each, up to the end of the box; specifications the file also conforms to
 greenyellow        | Box size          | 1*uint32 |
 lightskyblue       | Box type          | 4*char
                                                     `moov` = Metadata: tracks, codecs, sample tables
+                                                    `meta` = Item metadata, the image structure in HEIF and AVIF
                                                     `mdat` = Media data
                                                     `free` = Padding
 plum               | Box size          | 1*uint32 |
-thistle            | Box type          | 4*char   | `mvhd`, the movie header, first box inside `moov`
-...                | Rest of the file  |          | Time scale and duration, one `trak` box per track, then `mdat` with the media data
+thistle            | Box type          | 4*char   | `mvhd`, the movie header, recommended first inside `moov`
+...                | Rest of the file  |          | Rest of `mvhd`, one `trak` box per track, then `mdat` with the media data
 </pre>
-<p>The whole file is a sequence of boxes, each with size and type, and boxes like <code>moov</code> contain further boxes. A size of 1 means a 64-bit size follows the type, and 0 means the box runs to the end of the file. The signature <code>ftyp</code> sits at byte 4, and the major brand tells MP4, MOV, HEIC and AVIF apart; old QuickTime files may start directly with <code>moov</code> or <code>mdat</code>. Here <code>moov</code> comes first because the file was written with <code>-movflags +faststart</code>, so playback can start before the download ends. The <a href="#jxl">JPEG XL</a> container uses the same boxes.</p>
+<p>The whole file is a sequence of boxes, each with size and type, and boxes like <code>moov</code> contain further boxes. A size of 1 means a 64-bit size follows the type, and 0 means the box runs to the end of the file. <code>moov</code> may come before or after <code>mdat</code>, and old QuickTime files may start directly with either. The <a href="#jp2">JPEG 2000</a> and <a href="#jxl">JPEG XL</a> containers use the same box structure.</p>
 
 <h2 id="java-class">Java Class</h2>
 <pre class="info">
 Extension: `.class`, bundled in `.jar`
 Creator: Sun Microsystems, 1996
-Software: OpenJDK, javac, Kotlin, Scala
+Software: OpenJDK, Kotlin, Scala
 Specification: <a href="https://docs.oracle.com/javase/specs/jvms/se25/html/jvms-4.html" target="_blank" rel="noreferrer">JVM Specification, chapter 4</a>
 
 Byte-order: Big-endian
@@ -790,33 +856,33 @@ cafebabe00000045001c0a0002000307
 <pre class="legend">
                    | Field               | Type     | Description
 black              | Signature           | 4*uint8  | `ca fe ba be`
-darkblue           | Minor version       | 1*uint16 | 0, or `ff ff` when preview features are used
+darkblue           | Minor version       | 1*uint16 | 0; usually 3 with [Major version] 45; 65535 when preview features are used
 orange             | Major version       | 1*uint16 | Java SE version plus 44
                                                        45 = Java 1.0 and 1.1
                                                        52 = Java 8
                                                        65 = Java 21
                                                        69 = Java 25
-gold               | Constant pool count | 1*uint16 | Number of entries plus 1, they are numbered from 1
-yellow             | Entry tag           | 1*uint8
+gold               | Constant pool count | 1*uint16 | Number of entries plus 1
+yellow             | First entry tag     | 1*uint8
                                                         1 = UTF-8 string
                                                         7 = Class
                                                         8 = String literal
                                                         9 = Field reference
                                                        10 = Method reference
                                                        12 = Name and type
-greenyellow        | Method reference    | 2*uint16 | Class #2 and name and type #3, the constructor of `java/lang/Object`
-lightskyblue     3 | Second entry        |          | Class: tag 7, name at #4
-plum             5 | Third entry         |          | Name and type: tag 12, name at #5, type at #6
+greenyellow        | Method reference    | 2*uint16 | Entry numbers of a Class and a Name and type, counted from 1
+lightskyblue     3 | Second entry        |          | Class: tag 7, entry number of its name
+plum             5 | Third entry         |          | Name and type: tag 12, entry numbers of the name and the type
 thistle            | Fourth entry tag    | 1*uint8  | 1, UTF-8 string
 aquamarine         | String length       | 1*uint16 | In bytes
-tomato             | String              | 16*char  | `java/lang/Object`
+mediumpurple       | String              | 16*char  | `java/lang/Object`
 ...                | Rest of the file    |          | Rest of the constant pool, then access flags, this and super class, interfaces, fields, methods and attributes
 </pre>
-<p>The same <code>ca fe ba be</code> starts <a href="#macho-universal">universal Mach-O binaries</a>; there the next 4 bytes hold the number of slices, which is always far below 45.</p>
+<p>The same <code>ca fe ba be</code> starts <a href="#macho-universal">universal Mach-O binaries</a>; there the next 4 bytes hold the number of slices, while in a class file they hold the minor and major version, which read as one uint32 are at least 45.</p>
 
 <h2 id="jpeg">JPEG</h2>
 <pre class="info">
-Extension: `.jpg`, `.jpeg`, `.jfif`
+Extension: `.jpg`, `.jpeg`, `.jpe`, `.jfif`
 Creator: Joint Photographic Experts Group, 1992
 Software: libjpeg-turbo
 Specification: <a href="https://www.w3.org/Graphics/JPEG/itu-t81.pdf" target="_blank" rel="noreferrer">ITU-T T.81</a> and <a href="https://www.w3.org/Graphics/JPEG/jfif3.pdf" target="_blank" rel="noreferrer">JFIF 1.02</a>
@@ -835,9 +901,10 @@ darkblue           | Marker                | 2*uint8  | The first segment, so it
                                                           ff e0 = APP0, JFIF header
                                                           ff e1 = APP1, Exif header, e.g. camera photos
                                                           ff db = No header, quantization table first
-orange             | Segment length        | 1*uint16 | Including these 2 bytes, excluding the marker
+orange             | Segment length        | 1*uint16 | Including these 2 bytes, excluding the [Marker]
 gold               | Identifier            | 5*char   | `JFIF` followed by a 0 byte
 yellow             | Version               | 2*uint8
+                                                          01 00 = 1.00
                                                           01 01 = 1.01
                                                           01 02 = 1.02
 greenyellow        | Density units         | 1*uint8
@@ -849,14 +916,14 @@ plum               | Vertical density      | 1*uint16 |
 thistle            | Thumbnail width       | 1*uint8
                                                           0 = No thumbnail
 aquamarine         | Thumbnail height      | 1*uint8  |
-...                | Tables and image data |          | Quantization tables (`ff db`), frame header (`ff c0`), Huffman tables (`ff c4`), scan (`ff da`) and compressed data
+...                | Tables and image data |          | RGB thumbnail pixels (3 × [Thumbnail width] × [Thumbnail height] bytes), then quantization tables (`ff db`), frame header (`ff c0` baseline, `ff c2` progressive), Huffman tables (`ff c4`), scan (`ff da`) and compressed data
 tomato             | End of image (EOI)    | 2*uint8  | `ff d9`
 </pre>
-<p>Every marker is <code>ff</code> followed by a type byte. Inside the compressed data a literal <code>ff</code> is written as <code>ff 00</code>, so markers can be found by scanning.</p>
+<p>Every marker is <code>ff</code> followed by a type byte. Inside the compressed data a literal <code>ff</code> is written as <code>ff 00</code>.</p>
 
 <h2 id="jp2">JPEG 2000</h2>
 <pre class="info">
-Extension: `.jp2`, `.jpx`, `.jpf`; `.j2k`, `.j2c` for a bare codestream
+Extension: `.jp2`, `.jpx`, `.jpf`, `.jpm`; `.j2k`, `.j2c` for a bare codestream
 Creator: Joint Photographic Experts Group, 2000
 Software: OpenJPEG, Kakadu, Grok
 Specification: <a href="https://www.itu.int/rec/T-REC-T.800" target="_blank" rel="noreferrer">ITU-T T.800</a>, identical to ISO/IEC 15444-1
@@ -870,50 +937,52 @@ Byte-order: Big-endian
 00000008000000080003070700000000
 000f636f6c7201000000000010000000
 9f6a703263ff4fff51002f0000000000
+20000580df802014005caf808080ffd9
 </pre>
 <pre class="legend">
-                   | Field                 | Type     | Description
-black              | Signature box         | 12*uint8
-                                                        00 00 00 0c = Box size, 12
-                                                        6a 50 20 20 = Box type `jP  `
-                                                        0d 0a 87 0a = CR LF, non-ASCII byte, LF: detects transfer corruption
-darkblue           | Box size              | 1*uint32 | 20
-orange             | Box type              | 4*char   | `ftyp`, file type
-gold               | Brand                 | 4*char
-                                                        `jp2 ` = JP2
-                                                        `jpx ` = JPX, extended
-                                                        `jpm ` = JPM, compound documents
-yellow             | Minor version         | 1*uint32 | 0
-greenyellow        | Compatible brand      | 4*char   | `jp2 `
-darkblue           | Box size              | 1*uint32 | 45
-orange             | Box type              | 4*char   | `jp2h`, JP2 header, holds the next two boxes
-darkblue           | Box size              | 1*uint32 | 22
-orange             | Box type              | 4*char   | `ihdr`, image header
-lightskyblue       | Height                | 1*uint32 | In pixels
-plum               | Width                 | 1*uint32 | In pixels
-thistle            | Components            | 1*uint16 | 3 for RGB
-aquamarine         | Bits per component    | 1*uint8  | Bit depth − 1, top bit set if signed; `ff` if the components differ
--                  | Compression type      | 1*uint8  | Always 7
--                  | Colourspace unknown   | 1*uint8  |
--                  | Intellectual property | 1*uint8  | 1 if an IPR box follows
-darkblue           | Box size              | 1*uint32 | 15
-orange             | Box type              | 4*char   | `colr`, colour specification
-tomato             | Method                | 1*uint8
-                                                        1 = Enumerated colourspace
-                                                        2 = ICC profile
--                  | Precedence            | 1*uint8  |
--                  | Approximation         | 1*uint8  |
-lightsalmon        | Colourspace           | 1*uint32
-                                                        16 = sRGB
-                                                        17 = Greyscale
-                                                        18 = sYCC
-darkblue           | Box size              | 1*uint32 | 159, the rest of the file
-orange             | Box type              | 4*char   | `jp2c`, contiguous codestream
-khaki              | Codestream signature  | 2*uint8  | `ff 4f`, start of codestream
-pink               | Image and tile size   | 2*uint8  | `ff 51`, marker of the segment that follows
-...                | Rest of the file      |          | Image and tile sizes, coding style (`ff 52`), quantization (`ff 5c`), tiles (`ff 90`), end of codestream (`ff d9`)
+                   | Field                   | Type     | Description
+black              | Signature box           | 12*uint8
+                                                          00 00 00 0c = Box size, 12
+                                                          6a 50 20 20 = Box type `jP  `
+                                                          0d 0a 87 0a = CR LF, non-ASCII byte, LF: detects transfer corruption
+darkblue           | Box size                | 1*uint32 | Including [Box size] through [Compatible brand]
+orange             | Box type                | 4*char   | `ftyp`, file type
+gold               | Brand                   | 4*char
+                                                          `jp2 ` = JP2
+                                                          `jpx ` = JPX, extended
+                                                          `jpm ` = JPM, compound documents
+yellow             | Minor version           | 1*uint32 | 0
+greenyellow        | Compatible brand        | 4*char   | `jp2 `
+darkblue           | Box size                | 1*uint32 |
+orange             | Box type                | 4*char   | `jp2h`, JP2 header, holds `ihdr` first, then `colr` and optional boxes
+darkblue           | Box size                | 1*uint32 | Always 22
+orange             | Box type                | 4*char   | `ihdr`, image header
+lightskyblue       | Height                  | 1*uint32 | In pixels
+plum               | Width                   | 1*uint32 | In pixels
+thistle            | Components              | 1*uint16 | 3 for RGB
+aquamarine         | Bits per component      | 1*uint8  | Bit depth minus 1, top bit set if signed; `ff` if the components differ
+-                  | Compression type        | 1*uint8  | Always 7
+palegreen          | Colourspace unknown     | 1*uint8  | 1 if the colourspace in `colr` may be wrong
+wheat              | Intellectual property   | 1*uint8  | 1 if an IPR box follows
+darkblue           | Box size                | 1*uint32 |
+orange             | Box type                | 4*char   | `colr`, colour specification
+violet             | Method                  | 1*uint8
+                                                          1 = Enumerated colourspace
+                                                          2 = Restricted ICC profile
+-                  | Precedence              | 1*uint8  | Always 0 in JP2
+-                  | Approximation           | 1*uint8  | Always 0 in JP2
+lightsalmon        | Colourspace             | 1*uint32 | With [Method] 1; an ICC profile replaces it with [Method] 2
+                                                          16 = sRGB
+                                                          17 = Greyscale
+                                                          18 = sYCC
+darkblue           | Box size                | 1*uint32 |
+orange             | Box type                | 4*char   | `jp2c`, contiguous codestream
+khaki              | Codestream signature    | 2*uint8  | `ff 4f`, start of codestream
+pink               | Image and tile size     | 2*uint8  | `ff 51`, marker of the segment that follows
+...                | Rest of the codestream  |          | Image and tile sizes, coding style (`ff 52`), quantization (`ff 5c`), tiles (`ff 90`)
+tomato             | End of codestream (EOC) | 2*uint8  | `ff d9`; boxes such as `xml ` and `uuid` may follow the `jp2c` box, so it is not always the end of the file
 </pre>
-<p>The boxes have the same layout as in <a href="#isobmff">ISO BMFF</a>, and <a href="#jxl">JPEG XL</a> later copied the signature box. A bare codestream starts directly with <code>ff 4f ff 51</code>. JPEG 2000 images appear in PDF (<code>JPXDecode</code>), DICOM medical images, digital cinema packages and <a href="#icns">ICNS</a> icons.</p>
+<p>The boxes have the same layout as in <a href="#isobmff">ISO BMFF</a>. <a href="#jxl">JPEG XL</a> uses the same signature box with type <code>JXL </code> instead of <code>jP  </code>. A bare codestream starts directly with <code>ff 4f ff 51</code>. JPEG 2000 images appear in PDF (<code>JPXDecode</code>), DICOM medical images, digital cinema packages and <a href="#icns">ICNS</a> icons.</p>
 
 <h2 id="jxl">JPEG XL</h2>
 <pre class="info">
@@ -935,16 +1004,16 @@ black              | Signature box        | 12*uint8
                                                          00 00 00 0c = Box size, 12
                                                          4a 58 4c 20 = Box type `JXL `
                                                          0d 0a 87 0a = CR LF, non-ASCII byte, LF: detects transfer corruption
-darkblue           | File type box size   | 1*uint32 | 20
-orange             | File type box type   | 4*char   | `ftyp`
+darkblue           | Box size             | 1*uint32 | Including [Box size] through [Compatible brand]
+orange             | Box type             | 4*char   | `ftyp`, file type
 gold               | Major brand          | 4*char   | `jxl `
 yellow             | Minor version        | 1*uint32 | 0
 greenyellow        | Compatible brand     | 4*char   | `jxl `
-lightskyblue       | Codestream box size  | 1*uint32 |
-plum               | Codestream box type  | 4*char
-                                                         jxlc = Whole codestream
-                                                         jxlp = Part of a split codestream
-tomato             | Codestream signature | 2*uint8  | `ff 0a`
+darkblue           | Box size             | 1*uint32 |
+orange             | Box type             | 4*char   | Codestream box; `jxll`, `Exif`, `xml ` or `jbrd` boxes may come before it
+                                                         `jxlc` = Whole codestream
+                                                         `jxlp` = Part of a split codestream, after a 4-byte part counter
+khaki              | Codestream signature | 2*uint8  | `ff 0a`
 -               22 | Codestream           |          | Bit-packed image header and image data
 </pre>
 <p>Without the container, a JPEG XL file is the bare codestream and starts directly with <code>ff 0a</code>.</p>
@@ -960,12 +1029,16 @@ Byte-order: Little-endian
 </pre>
 <pre class="hexdump">
 4c0000000114020000000000c0000000
-00000046ff0000002000000000006dc6
-4717da010010129b3018da010020b76f
-1919da0140e201000000000001000000
-460300000000000000000000d3001400
-1f50e04fd020ea3a6910a2d808002b30
-309d07002f433a5c004c003100000000
+000000469b00080080000000d5fead21
+e3b0da01a9bf28ddcab6dc0100063289
+d0bfd901889324000000000001000000
+0000000000000000000000004e011400
+0060000000030000a058000000000000
+0076656e757300000000000000000000
+00f692291ac504a441b460d5123f5f24
+e2d69599edbd22f111b563c88a9a0004
+24f692291ac504a441b460d5123f5f24
+c1fc0455000000000000000000000000
 </pre>
 <pre class="legend">
                    | Field           | Type     | Description
@@ -980,9 +1053,11 @@ darkblue           | Link flags      | 1*uint32 | Bit masks, which optional part
                                                   0x00000020 = Command-line arguments
                                                   0x00000040 = Icon location
                                                   0x00000080 = Strings are UTF-16
+                                                  0x00080000 = Target metadata, in an extra data block
 orange             | File attributes | 1*uint32 | Of the target
                                                   0x10 = Directory
                                                   0x20 = Archive
+                                                  0x80 = Normal, no other attributes
 gold               | Creation time   | 1*uint64 | Of the target, in 100 ns steps since 1601 (FILETIME)
 yellow             | Access time     | 1*uint64 |
 greenyellow        | Write time      | 1*uint64 |
@@ -992,22 +1067,25 @@ thistle            | Show command    | 1*uint32 | Window state of the started pr
                                                   1 = Normal
                                                   3 = Maximized
                                                   7 = Minimized, not activated
-aquamarine         | Hotkey          | 2*uint8  | Key and modifiers, here Ctrl+Shift+F
+aquamarine         | Hotkey          | 2*uint8  | Virtual key code, then modifier flags
 -                  | Reserved        | 10*uint8 |
-tomato             | ID list size    | 1*uint16 | Of the target ID list that follows
-lightsalmon        | Item size       | 1*uint16 | Of the first shell item, including these 2 bytes
-khaki              | Item type       | 1*uint8
-                                                  0x1f = Root folder
-pink               | Sort index      | 1*uint8  |
-palegreen          | Folder class ID | 16*uint8 | `20d04fe0-3aea-1069-a2d8-08002b30309d`, This PC
-...                | Rest of the file |         | Further shell items down to the target, link info, strings, extra data blocks
+lightsalmon        | ID list size    | 1*uint16 | Of the target ID list that follows
+...            675 | Optional parts  |          | Varying length: shell items down to the target, link info, strings, then extra data blocks in any order
+khaki              | Block size      | 1*uint32 | Of the tracker block, always 96
+pink               | Block signature | 4*uint8  | `03 00 00 a0`
+-                8 | Length, version |          | Always 88 and 0
+palegreen          | Machine ID      | 16*char  | NetBIOS name of the machine the target was last known to be on, padded with 0
+wheat              | Volume ID       | 16*uint8 | GUID of the target's volume
+lavender           | Object ID       | 16*uint8 | GUID of the target, usually a version 1 UUID holding the time it was assigned and the MAC address of the machine that assigned it
+...                | Rest of the file |         | Birth volume and object IDs, from when the object ID was assigned, then further extra data blocks
+tomato             | Terminal block  | 4*uint8  | `00 00 00 00`, ends the extra data blocks
 </pre>
-<p>The signature is the header size, 76, followed by the class ID <code>00021401-0000-0000-c000-000000000046</code>, whose first three groups are stored little-endian. Shortcuts are a common way to deliver malware: the target is <code>cmd.exe</code> or <code>powershell.exe</code>, the payload sits in the arguments, often <a href="powershell-obfuscation.html">obfuscated</a>, and show command 7 keeps the window out of sight. The tracker block at the end records the NetBIOS name of the machine that created the shortcut.</p>
+<p>The signature is the header size, 76, followed by the class ID <code>00021401-0000-0000-c000-000000000046</code>, whose first three groups are stored little-endian. Shortcuts are a common way to deliver malware: the target is <code>cmd.exe</code> or <code>powershell.exe</code>, the payload sits in the arguments, often <a href="powershell-obfuscation.html">obfuscated</a>, and a <code>Show command</code> of <code>7</code> keeps the window out of sight. The target's path in the link info often contains the user name, as in <code>C:\Users\&lt;name&gt;\…</code>.</p>
 
 <h2 id="macho">Mach-O</h2>
 <pre class="info">
 Extension: none for executables, `.dylib`, `.bundle`, `.o`
-Creator: NeXT, 1989
+Creator: Carnegie Mellon University and NeXT, 1989
 Software: macOS, iOS, Xcode, LLVM lld
 Specification: <a href="https://github.com/apple-oss-distributions/xnu/blob/main/EXTERNAL_HEADERS/mach-o/loader.h" target="_blank" rel="noreferrer">mach-o/loader.h</a>
 
@@ -1020,39 +1098,39 @@ cffaedfe0c0000010000000002000000
 524f0000000000000000000000000000
 </pre>
 <pre class="legend">
-                   | Field                  | Type     | Description
-black              | Signature              | 4*uint8
-                                                          ce fa ed fe = 32-bit, little-endian
-                                                          cf fa ed fe = 64-bit, little-endian
-                                                          fe ed fa ce = 32-bit, big-endian
-                                                          fe ed fa cf = 64-bit, big-endian
-darkblue           | CPU type               | 1*int32
-                                                          0x00000007 = x86
-                                                          0x00000012 = PowerPC
-                                                          0x01000007 = x86-64
-                                                          0x0100000c = ARM64
-orange             | CPU subtype            | 1*int32  | Variant of the CPU type, e.g. 2 for arm64e
-gold               | File type              | 1*uint32
-                                                          1 = Object file
-                                                          2 = Executable
-                                                          4 = Core dump
-                                                          6 = Dynamic library
-                                                          8 = Bundle, e.g. a plug-in
-                                                         10 = Debug symbols (dSYM)
-yellow             | Number of commands     | 1*uint32 |
-greenyellow        | Size of commands       | 1*uint32 | In bytes, of all load commands
-lightskyblue       | Flags                  | 1*uint32 | Bit masks
-                                                          0x00000001 = No undefined references
-                                                          0x00000004 = Linked by the dynamic linker dyld
-                                                          0x00000080 = Two-level namespace
-                                                          0x00200000 = Position-independent executable
--                  | Reserved               | 1*uint32 | 64-bit only
-plum               | Load command type      | 1*uint32
-                                                          0x01 = Segment, 32-bit
-                                                          0x19 = Segment, 64-bit
-thistle            | Load command size      | 1*uint32 |
-aquamarine         | Segment name           | 16*char  | `__PAGEZERO`, an unmapped segment that catches null pointer accesses
-...                | Rest of the file       |          | Further load commands, then the segments they describe
+                   | Field                   | Type     | Description
+black              | Signature               | 4*uint8
+                                                           ce fa ed fe = 32-bit, little-endian
+                                                           cf fa ed fe = 64-bit, little-endian
+                                                           fe ed fa ce = 32-bit, big-endian
+                                                           fe ed fa cf = 64-bit, big-endian
+darkblue           | CPU type                | 1*int32
+                                                           0x00000007 = x86
+                                                           0x00000012 = PowerPC
+                                                           0x01000007 = x86-64
+                                                           0x0100000c = ARM64
+orange             | CPU subtype             | 1*int32  | Variant of the [CPU type] in the low 24 bits, e.g. 2 for arm64e; the top 8 bits are capability flags
+gold               | File type               | 1*uint32
+                                                           1 = Object file
+                                                           2 = Executable
+                                                           4 = Core dump
+                                                           6 = Dynamic library
+                                                           8 = Bundle, e.g. a plug-in
+                                                          10 = Debug symbols (dSYM)
+yellow             | Number of load commands | 1*uint32 |
+greenyellow        | Size of load commands   | 1*uint32 | In bytes, all together
+lightskyblue       | Flags                   | 1*uint32 | Bit masks
+                                                           0x00000001 = No undefined references
+                                                           0x00000004 = Linked by the dynamic linker dyld
+                                                           0x00000080 = Two-level namespace
+                                                           0x00200000 = Position-independent executable
+-                  | Reserved                | 1*uint32 | 64-bit only
+plum               | Load command type       | 1*uint32
+                                                           0x01 = Segment, 32-bit
+                                                           0x19 = Segment, 64-bit
+thistle            | Load command size       | 1*uint32 |
+aquamarine         | Segment name            | 16*char  | `__PAGEZERO`, an inaccessible segment that catches null pointer accesses
+...                | Rest of the file        |          | Further load commands, then the segments they describe
 </pre>
 <p>Mach-O files for several CPUs can be bundled into one <a href="#macho-universal">universal binary</a>.</p>
 
@@ -1063,7 +1141,7 @@ Creator: NeXT, 1993
 Software: macOS, Xcode, lipo
 Specification: <a href="https://github.com/apple-oss-distributions/xnu/blob/main/EXTERNAL_HEADERS/mach-o/fat.h" target="_blank" rel="noreferrer">mach-o/fat.h</a>
 
-Byte-order: Big-endian, each slice keeps its own
+Byte-order: Big-endian; each slice in the byte order of its own Mach-O signature
 </pre>
 <pre class="hexdump">
 cafebabe000000020100000700000003
@@ -1080,17 +1158,17 @@ black              | Signature           | 4*uint8
 darkblue           | Number of slices    | 1*uint32 |
 orange             | CPU type            | 1*int32  | Same values as in the <a href="#macho">Mach-O</a> header
 gold               | CPU subtype         | 1*int32  |
-yellow             | Offset              | 1*uint32 | Of the slice, from the start of the file
-greenyellow        | Size                | 1*uint32 | Of the slice, in bytes
-lightskyblue       | Alignment           | 1*uint32 | Power of 2, e.g. 14 for 16 KiB pages
-plum               | Second slice entry  | 5*uint32 | Same layout, here for ARM64
-...          16336 | Padding             |          | Up to the first slice's offset
-thistle            | First slice         | 4*uint8  | `cf fa ed fe`, a complete Mach-O for x86-64
-...          65532 | Rest of first slice |          | Followed by padding up to the second slice's offset
-aquamarine         | Second slice        | 4*uint8  | `cf fa ed fe`, a complete Mach-O for ARM64
+yellow             | Offset              | 1*uint32 | Of the slice, from the start of the file; uint64 with [Signature] `ca fe ba bf`
+greenyellow        | Size                | 1*uint32 | Of the slice, in bytes; uint64 with [Signature] `ca fe ba bf`
+lightskyblue       | Alignment           | 1*uint32 | Power of 2, e.g. 14 for 16 KiB pages; followed by a reserved uint32 with [Signature] `ca fe ba bf`
+plum               | Second slice entry  | 5*uint32 | Same layout as [CPU type] through [Alignment]
+...          16336 | Padding             |          | Up to the first slice's [Offset]
+thistle            | First slice         | 4*uint8  | A complete <a href="#macho">Mach-O</a> file or static library (`.a`), at its [Offset]; every static library starts with `!&lt;arch&gt;`
+...          65532 | Rest of first slice |          | Followed by padding up to the next slice's [Offset]
+aquamarine         | Second slice        | 4*uint8  | Same as [First slice]
 ...                | Rest of the file    |          |
 </pre>
-<p><a href="#java-class">Java class files</a> start with the same <code>ca fe ba be</code>, but there the next 4 bytes hold the class file version, at least 45, while a universal binary holds only a handful of slices. In universal static libraries the slices are <code>ar</code> archives starting with <code>!&lt;arch&gt;</code> instead of Mach-O files.</p>
+<p><a href="#java-class">Java class files</a> start with the same <code>ca fe ba be</code>, but there the next 4 bytes hold the class file version, at least 45, while a universal binary holds only a handful of slices.</p>
 
 <h2 id="matroska">Matroska</h2>
 <pre class="info">
@@ -1109,26 +1187,26 @@ Byte-order: Big-endian, IDs and sizes are variable-length (vint)
 </pre>
 <pre class="legend">
                    | Field                  | Type     | Description
-black              | Signature              | 4*uint8  | `1a 45 df a3`
-darkblue         1 | EBML header size       | vint     | 35
+black              | Signature              | 4*uint8  | `1a 45 df a3`, ID of the EBML header
+darkblue         1 | EBML header size       | vint     | In bytes, of [EBML version] through [Doc type read version] (35 in this example)
 orange           4 | EBML version           | element  | ID `42 86`, size `81` (1 byte), value 1
 gold             4 | EBML read version      | element  | ID `42 f7`, size `81` (1 byte), value 1
 yellow           4 | Max ID length          | element  | ID `42 f2`, size `81` (1 byte), value 4: IDs are at most 4 bytes
-greenyellow      4 | Max size length        | element  | ID `42 f3`, size `81` (1 byte), value 8: sizes are at most 8 bytes
-lightskyblue     2 | Doc type ID            | vint     | `42 82`
-plum             1 | Doc type size          | vint     | 8
-black              | Doc type               | 8*char   | Second part of the signature
+greenyellow      4 | Max size length        | element  | ID `42 f3`, size `81` (1 byte), longest size in bytes, 1 to 8 (8 in this example)
+lightskyblue     2 | Doc type ID            | vint     | `42 82`, ID of the [Doc type] element
+plum             1 | Doc type size          | vint     | In bytes (8 in this example)
+black              | Doc type               | 8*char   | Second part of the [Signature]
                                                           `matroska` = Matroska
                                                           `webm` = WebM
-thistle          4 | Doc type version       | element  | ID `42 87`, size `81` (1 byte), value 4
-aquamarine       4 | Doc type read version  | element  | ID `42 85`, size `81` (1 byte), value 2: oldest version a reader must support
-tomato             | Segment ID             | 4*uint8  | `18 53 80 67`, holds everything else
-lightsalmon      8 | Segment size           | vint     | 531, the rest of the file
-khaki              | First element ID       | 4*uint8  | `11 4d 9b 74`, SeekHead: offsets of the top-level elements
-pink             1 | First element size     | vint     | 64
+thistle          4 | Doc type version       | element  | ID `42 87`, size `81` (1 byte), version of the [Doc type] spec the file uses (4 in this example)
+aquamarine       4 | Doc type read version  | element  | ID `42 85`, size `81` (1 byte), lowest [Doc type version] a reader must implement to read the file (2 in this example)
+mediumpurple       | Segment ID             | 4*uint8  | `18 53 80 67`, ID of the segment: usually the rest of the file after the EBML header
+lightsalmon      8 | Segment size           | vint     | In bytes (531 in this example)
+khaki              | First element ID       | 4*uint8  | Usually `11 4d 9b 74`, SeekHead: offsets of the top-level elements
+pink             1 | First element size     | vint     | In bytes (64 in this example)
 ...                | Rest of the file       |          | Segment info, tracks, then clusters with the frames, cues for seeking
 </pre>
-<p>Matroska is EBML, a binary XML: every element is an ID, a size and the data, and elements like the segment contain further elements. IDs and sizes are vints whose leading zero bits give the length: <code>1xxxxxxx</code> is one byte, <code>01xxxxxx xxxxxxxx</code> two, up to eight. Sizes drop that marker bit, so <code>81</code> is 1, <code>a3</code> is 35 and <code>01 00 00 00 00 00 02 13</code> is 531; IDs keep it, which is why <code>1a 45 df a3</code> is four bytes long. A size of all ones means unknown, used when streaming live. WebM is Matroska restricted to VP8, VP9 and AV1 video with Vorbis and Opus audio, and differs in the header only by its doc type.</p>
+<p>Matroska is EBML, a binary XML: every element is an ID, a size and the data, and elements like the segment contain further elements. IDs and sizes are vints whose leading zero bits give the length: <code>1xxxxxxx</code> is one byte, <code>01xxxxxx xxxxxxxx</code> two, up to eight. Sizes drop that marker bit, so <code>81</code> is 1, <code>a3</code> is 35 and <code>01 00 00 00 00 00 02 13</code> is 531. IDs keep the marker bit as part of their value: <code>1a</code> starts with three zero bits, so <code>1a 45 df a3</code> is a four-byte ID. A size of all ones means unknown, used when streaming live. WebM is Matroska restricted to VP8, VP9 and AV1 video, Vorbis and Opus audio and WebVTT subtitles, and differs in the header only by its doc type.</p>
 
 <h2 id="mp3">MP3</h2>
 <pre class="info">
@@ -1154,31 +1232,40 @@ darkblue           | Tag version                 | 2*uint8
 orange             | Tag flags                   | 1*uint8   | Bit masks
                                                                 0x80 = Unsynchronisation
                                                                 0x40 = Extended header follows
-                                                                0x10 = Footer present
-gold             4 | Tag size                    | synchsafe | Excluding this 10-byte header; 7 bits per byte, the top bit always 0
+                                                                0x10 = Footer present, a copy of the header starting with `3DI`; ID3v2.4 only
+gold             4 | Tag size                    | synchsafe | Excluding [Signature] through [Tag size], and the footer; 7 bits per byte, the top bit always 0
 yellow             | Frame ID                    | 4*char
                                                                 `TIT2` = Title
                                                                 `TPE1` = Artist
                                                                 `TALB` = Album
                                                                 `APIC` = Picture, e.g. cover art
-greenyellow      4 | Frame size                  | synchsafe | Excluding this 10-byte frame header; a plain uint32 in ID3v2.3
+greenyellow      4 | Frame size                  | synchsafe | Excluding [Frame ID] through [Frame flags]; a plain uint32 in ID3v2.3
 lightskyblue       | Frame flags                 | 2*uint8   |
 plum               | Text encoding               | 1*uint8
                                                                 0 = ISO-8859-1
                                                                 1 = UTF-16 with BOM
-                                                                2 = UTF-16BE
-                                                                3 = UTF-8
-thistle            | Text                        | 5*char    | `Sine` followed by a 0 byte
--               34 | Further frames and padding  |           | `TSSE` with the encoder, then 0 bytes
+                                                                2 = UTF-16BE, ID3v2.4 only
+                                                                3 = UTF-8, ID3v2.4 only
+thistle            | Text                        | 5*char    | The text, ending with a 0 byte (the title `Sine` in this example)
+-               34 | Further frames and padding  |           | Further frames, then 0 bytes up to the end of the tag (`TSSE`, the encoder, in this example)
 black              | Frame sync                  | 2*uint8
                                                                 ff fb = MPEG-1 Layer III
                                                                 ff fa = MPEG-1 Layer III with CRC
                                                                 ff f3 = MPEG-2 Layer III, lower sample rates
                                                                 ff e3 = MPEG-2.5 Layer III
-aquamarine         | Frame format                | 2*uint8   | Bit-packed: bitrate index, sample rate, padding, channel mode, copyright
+aquamarine         | Frame format                | 2*uint8   | Bit masks (128 kbit/s, 44.1 kHz, stereo in this example)
+                                                                0xf000 = Bitrate index
+                                                                0x0c00 = Sample rate index
+                                                                0x0200 = Padding, frame is 1 byte longer
+                                                                0x0100 = Private
+                                                                0x00c0 = Channel mode: stereo, joint stereo, dual channel, mono
+                                                                0x0030 = Mode extension, for joint stereo
+                                                                0x0008 = Copyright
+                                                                0x0004 = Original
+                                                                0x0003 = Emphasis
 ...                | Rest of the file            |           | Frame data, often an `Info` or `Xing` header with frame count and seek table, then the audio frames; optionally an ID3v1 tag `TAG` in the last 128 bytes
 </pre>
-<p>An MP3 file has no header of its own: it is a sequence of frames, each starting with 11 set bits, followed by version, layer and CRC flag, and players find the first one by scanning. Files without an ID3v2 tag start directly with the frame sync, usually <code>ff fb</code>. ID3v2 sizes are synchsafe, 7 bits per byte with the top bit always clear, so they never look like a frame sync: <code>00 00 00 32</code> is 50 here, and <code>00 00 01 00</code> would be 128. Here <code>90 00</code> means 128 kbit/s, 44.1 kHz, stereo.</p>
+<p>An MP3 file has no header of its own: it is a sequence of frames, each starting with 11 set bits, followed by version, layer and CRC flag. Files without an ID3v2 tag start directly with the frame sync, usually <code>ff fb</code>. The ID3v2 tag size, and in ID3v2.4 also the frame sizes, are synchsafe, so they never look like a frame sync: <code>00 00 00 32</code> is 50 here, and <code>00 00 01 00</code> would be 128.</p>
 
 <h2 id="ogg">Ogg</h2>
 <pre class="info">
@@ -1202,24 +1289,29 @@ orange             | Header type            | 1*uint8  | Bit masks
                                                           0x01 = Continues a packet from the previous page
                                                           0x02 = First page of the stream
                                                           0x04 = Last page of the stream
-gold               | Granule position       | 1*int64  | Codec-defined position, for audio the sample count at the end of the page
-yellow             | Serial number          | 1*uint32 | Random, tells the streams of a file apart
+gold               | Granule position       | 1*int64  | Codec-defined position of the last packet that completes on the page, for audio its sample count; Opus counts at 48 kHz, including [Pre-skip]
+                                                          -1 = No packet completes on the page
+yellow             | Serial number          | 1*uint32 | Unique per stream, usually random, tells the streams of a file apart
 greenyellow        | Page sequence number   | 1*uint32 | Counts the pages of each stream from 0
-lightskyblue       | Checksum               | 1*uint32 | CRC-32 of the whole page, with this field set to 0
-plum               | Segment count          | 1*uint8  | Entries in the segment table
-thistle            | Segment table          | 1*uint8  | Segment sizes, 19; 255 means the packet continues in the next segment
+lightskyblue       | Checksum               | 1*uint32 | CRC-32 of [Signature] through the end of the page's data, with [Checksum] set to 0 ([Signature] through [Channel mapping family] in this example); Ogg uses its own CRC-32 variant, so common CRC-32 tools give a different value
+plum               | Segment count          | 1*uint8  | Entries in the [Segment table]
+thistle            | Segment table          | 1*uint8  | Sizes of the segments that make up the page's data (19 in this example); 255 means the packet continues in the next segment
 aquamarine         | Codec signature        | 8*char   | `OpusHead`, the first packet names the codec
-tomato             | Opus version           | 1*uint8  | 1
-lightsalmon        | Channels               | 1*uint8  | 1
-khaki              | Pre-skip               | 1*uint16 | 312, samples to drop at the start
-pink               | Input sample rate      | 1*uint32 | 48000, informational, Opus always decodes at 48 kHz
-palegreen          | Output gain            | 1*int16  | 0, in 1/256 dB
-wheat              | Channel mapping family | 1*uint8
+mediumpurple       | Opus version           | 1*uint8  | 1
+lightsalmon        | Channels               | 1*uint8  | 1 to 255 (1 in this example)
+khaki              | Pre-skip               | 1*uint16 | Decoded samples to drop at the start, the encoder's delay; counted at 48 kHz, whatever rate the decoder outputs (312 in this example)
+pink               | Input sample rate      | 1*uint32 | Of the original input before encoding, in Hz, not the playback rate (48000 in this example)
+                                                          0 = Unspecified
+palegreen          | Output gain            | 1*int16  | In 1/256 dB (0 in this example)
+wheat              | Channel mapping family | 1*uint8  | For families other than 0, a channel mapping table (stream count, coupled count, mapping) follows
                                                           0 = Mono or stereo
                                                           1 = Up to 8 channels, Vorbis order
+                                                          2 = Ambisonics
+                                                          3 = Ambisonics with a demixing matrix
+                                                          255 = Unspecified order
 ...                | Rest of the file       |          | Further pages: the comment header `OpusTags`, then the audio packets
 </pre>
-<p>An Ogg file is a sequence of pages, each with its own <code>OggS</code> header, so a reader can resync after damage or start mid-stream. Pages of several streams, e.g. video and audio, can be interleaved, told apart by the serial number. The codec is named by the first packet: <code>OpusHead</code>, <code>01 vorbis</code>, <code>7f FLAC</code>, <code>Speex</code> or <code>80 theora</code>. The checksum uses the non-reflected CRC-32 with polynomial <code>04 c1 1d b7</code>, so it differs from the CRC-32 of ZIP and PNG.</p>
+<p>An Ogg file is a sequence of pages, each with its own <code>OggS</code> header. Pages of several streams, e.g. video and audio, can be interleaved, told apart by the serial number. The codec is named by the first packet: <code>OpusHead</code>, <code>01 vorbis</code>, <code>7f FLAC</code>, <code>Speex</code> or <code>80 theora</code>.</p>
 
 <h2 id="ole">OLE Compound File</h2>
 <pre class="info">
@@ -1228,7 +1320,7 @@ Creator: Microsoft, 1993
 Software: Microsoft Office, Windows Installer, olefile
 Specification: <a href="https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-cfb/53989ce4-7b05-4f8d-829b-d08d6148375b" target="_blank" rel="noreferrer">[MS-CFB]</a>
 
-Byte-order: Little-endian, marked in the header
+Byte-order: Little-endian
 </pre>
 <pre class="hexdump">
 d0cf11e0a1b11ae10000000000000000
@@ -1240,29 +1332,29 @@ d0cf11e0a1b11ae10000000000000000
 <pre class="legend">
                    | Field                  | Type     | Description
 black              | Signature              | 8*uint8  | `d0 cf 11 e0 a1 b1 1a e1`
--                  | Class ID               | 16*uint8 | Unused, all 0
-darkblue           | Minor version          | 1*uint16 | Should be 62, here 59 from LibreOffice
+-                  | Class ID               | 16*uint8 | Unused, all 0; the application's class ID, if set, is in the directory's first entry, which starts the sector that [First directory sector] names
+darkblue           | Minor version          | 1*uint16 | Should be 62 (59 in this example, as LibreOffice writes it)
 orange             | Major version          | 1*uint16
                                                           3 = 512-byte sectors
                                                           4 = 4096-byte sectors
 gold               | Byte order             | 1*uint16 | `fe ff`, little-endian
-yellow             | Sector shift           | 1*uint16 | Sector size as a power of 2: 9 or 12
+yellow             | Sector shift           | 1*uint16 | Sector size is 2 to the power of [Sector shift]: 9 = 512 bytes, 12 = 4096 bytes
 greenyellow        | Mini sector shift      | 1*uint16 | 6, 64-byte mini sectors for small streams
 -                  | Reserved               | 6*uint8  |
 lightskyblue       | Directory sectors      | 1*uint32 | 0 in version 3
 plum               | FAT sectors            | 1*uint32 |
-thistle            | First directory sector | 1*uint32 |
--                  | Transaction signature  | 1*uint32 | Unused, 0
+thistle            | First directory sector | 1*uint32 | Sector number
+wheat              | Transaction signature  | 1*uint32 | 0, or a counter incremented on every save by writers that support transactions
 aquamarine         | Mini stream cutoff     | 1*uint32 | 4096, smaller streams are stored in mini sectors
-tomato             | First mini FAT sector  | 1*uint32 |
+mediumpurple       | First mini FAT sector  | 1*uint32 | Sector number
 lightsalmon        | Mini FAT sectors       | 1*uint32 |
 khaki              | First DIFAT sector     | 1*uint32
                                                           0xfffffffe = None, end of chain
 pink               | DIFAT sectors          | 1*uint32 |
 palegreen          | DIFAT                  | 1*uint32 | First of 109 FAT sector numbers in the header
-...                | Rest of the file       |          | Rest of the DIFAT, then sectors: FAT, directory, streams
+...                | Rest of the file       |          | Rest of the [DIFAT] up to offset 0x200, in version 4 then 0 up to offset 0x1000, then sectors in any order: FAT, mini FAT, directory and stream data
 </pre>
-<p>The format is a small FAT file system inside a file: sector <i>n</i> starts at byte (<i>n</i> + 1) × sector size, and the directory names the streams, e.g. <code>WordDocument</code> in .doc files. VBA macros sit in a <code>Macros</code> or <code>_VBA_PROJECT_CUR</code> storage, which is why malware analysis tools like olevba parse this format. The signature reads "docfile" in hex: <code>d0cf11e0</code>.</p>
+<p>The format is a small FAT file system inside a file: sector <i>n</i> starts at byte (<i>n</i> + 1) × sector size, and the directory names the streams, e.g. <code>WordDocument</code> in .doc files. VBA macros sit in a <code>Macros</code> storage in Word files and in <code>_VBA_PROJECT_CUR</code> in Excel files. The signature reads "docfile" in hex: <code>d0cf11e0</code>.</p>
 
 <h2 id="pdf">PDF</h2>
 <pre class="info">
@@ -1271,7 +1363,7 @@ Creator: Adobe, 1993
 Software: Adobe Acrobat, Poppler, pdf.js
 Specification: <a href="https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf" target="_blank" rel="noreferrer">ISO 32000-1 (PDF 1.7)</a>
 
-Byte-order: None, header and trailer are text
+Byte-order: None for text; big-endian in cross-reference streams (PDF 1.5)
 </pre>
 <pre class="hexdump">
 255044462d312e370a25e2e3cfd30a31
@@ -1279,26 +1371,26 @@ Byte-order: None, header and trailer are text
 74787265660a3139320a2525454f460a
 </pre>
 <pre class="legend">
-                   | Field                  | Type   | Description
-black              | Signature              | 5*char | `%PDF-`
-darkblue           | Version                | 3*char | `1.0` to `1.7`, or `2.0`
--                  | Line end               | 1*char | LF, CR or CR LF
-orange             | Binary marker          | 5*char | A comment with 4 bytes above 127, so transfer tools treat the file as binary
--                  | Line end               | 1*char |
-...                | Body                   |        | Objects, page tree, content streams and cross-reference table
-gold               | Keyword                | 9*char | `startxref`
--                  | Line end               | 1*char |
-yellow           3 | Cross-reference offset | n*char | Byte offset of the cross-reference table, as decimal text
--                  | Line end               | 1*char |
-tomato             | End-of-file marker     | 5*char | `%%EOF`
--                  | Line end               | 1*char |
+                   | Field                                           | Type   | Description
+black              | Signature                                       | 5*char | `%PDF-`
+darkblue           | Version                                         | 3*char | `1.0` to `1.7`, or `2.0`
+-                  | Line end                                        | 1*char | LF, CR or CR LF
+orange             | Binary marker                                   | 5*char | A comment with at least 4 bytes above 127, required if the file contains binary data, so transfer tools treat the file as binary
+-                  | Line end                                        | 1*char |
+...                | Body, cross-reference<br>and trailer dictionary |        | Objects (page tree, content streams …), then a cross-reference table or, since PDF 1.5, a cross-reference stream
+gold               | Keyword                                         | 9*char | `startxref`
+-                  | Line end                                        | 1*char |
+yellow           3 | Cross-reference offset                          | n*char | Byte offset of the last cross-reference table or stream, as decimal text
+-                  | Line end                                        | 1*char |
+tomato             | End-of-file marker                              | 5*char | `%%EOF`, repeated after each incremental update
+-                  | Line end                                        | 1*char |
 </pre>
-<p>Readers start at the end: <code>startxref</code> gives the offset of the cross-reference table, which lists where every object is. The header may appear anywhere in the first 1024 bytes.</p>
+<p>Readers start at the end: <code>startxref</code> gives the offset of the cross-reference table or stream, which lists where every object is. Acrobat accepts the header anywhere in the first 1024 bytes.</p>
 
 <h2 id="pe">PE</h2>
 <pre class="info">
 Extension: `.exe`, `.dll`, `.sys`, `.efi`
-Creator: Microsoft, 1993; DOS header by Mark Zbikowski, Microsoft
+Creator: Microsoft, 1993; DOS header by Mark Zbikowski, Microsoft, 1981
 Software: Microsoft Visual C++, MinGW-w64, LLVM lld
 Specification: <a href="https://learn.microsoft.com/en-us/windows/win32/debug/pe-format" target="_blank" rel="noreferrer">PE Format</a>
 
@@ -1318,8 +1410,8 @@ f3dd166b0000000000000000f0002200
                    | Field                    | Spec name              | Type     | Description
 black              | DOS signature            | `e_magic`              | 2*char   | `MZ`
 ...             58 | Rest of the DOS header   |                        |          | Only used when run under MS-DOS
-darkblue           | PE header offset         | `e_lfanew`             | 1*uint32 | Always at `0x3c`
--               56 | DOS stub                 |                        |          | A tiny DOS program that prints "This program cannot be run in DOS mode"
+darkblue           | PE header offset         | `e_lfanew`             | 1*uint32 | Byte offset of the [PE signature]; this field is always at `0x3c`
+-               56 | DOS stub                 |                        |          | Usually a tiny DOS program that prints "This program cannot be run in DOS mode"; Microsoft's linker adds an undocumented Rich header after it, listing the compiler and tool builds used
 black              | PE signature             |                        | 4*uint8  | `50 45 00 00`
 orange             | Machine                  | `Machine`              | 1*uint16
                                                                                     0x014c = x86
@@ -1328,8 +1420,8 @@ orange             | Machine                  | `Machine`              | 1*uint1
                                                                                     0xaa64 = ARM64
 gold               | Number of sections       | `NumberOfSections`     | 1*uint16 |
 yellow             | Time stamp               | `TimeDateStamp`        | 1*uint32 | Unix time of the build, or a hash in reproducible builds
--                  | Symbol table             |                        | 2*uint32 | Offset and count of COFF symbols, 0 in executables
-greenyellow        | Optional header size     | `SizeOfOptionalHeader` | 1*uint16 | 224 for PE32, 240 for PE32+
+thistle            | Symbol table             |                        | 2*uint32 | Offset and count of COFF symbols, should be 0 in images; unstripped MinGW binaries have them
+greenyellow        | Optional header size     | `SizeOfOptionalHeader` | 1*uint16 | 224 for PE32, 240 for PE32+, with all 16 data directories
 lightskyblue       | Characteristics          | `Characteristics`      | 1*uint16 | Bit masks
                                                                                     0x0002 = Executable image
                                                                                     0x0020 = Can use addresses above 2 GiB
@@ -1340,7 +1432,7 @@ plum               | Optional header magic    | `Magic`                | 1*uint1
                                                                                     0x020b = PE32+, 64-bit
 ...                | Rest of the image        |                        |          | Entry point, subsystem, data directories (imports, exports, resources), section table and sections
 </pre>
-<p>Every EXE and DLL still starts with a small MS-DOS program, marked by <code>MZ</code> for Mark Zbikowski, who designed the DOS executable format. Windows skips it and follows <code>e_lfanew</code> to the PE header. EXE and DLL differ only in the <code>0x2000</code> flag, and UEFI applications use the same format.</p>
+<p>Every EXE and DLL still starts with a small MS-DOS program, marked by <code>MZ</code> for Mark Zbikowski, who designed the DOS executable format. Windows skips it and follows <code>e_lfanew</code> to the PE header. EXE and DLL share the format, and the <code>0x2000</code> flag marks a DLL. UEFI applications use the same format.</p>
 
 <h2 id="png">PNG</h2>
 <pre class="info">
@@ -1367,26 +1459,27 @@ black           | Signature          | 8*uint8
                                                   0a = LF, detects line-ending conversion
 darkblue        | Chunk length       | 1*uint32 | Length of the chunk data, 13 for `IHDR`
 orange          | Chunk type         | 4*char   | `IHDR`, the image header, always the first chunk
-gold            | Width              | 1*uint32 | In pixels, 1 to 2<sup>31</sup> − 1
-yellow          | Height             | 1*uint32 | In pixels, 1 to 2<sup>31</sup> − 1
-greenyellow     | Bit depth          | 1*uint8  | Bits per sample or palette index: 1, 2, 4, 8 or 16
-lightskyblue    | Colour type        | 1*uint8
-                                                  0 = Greyscale
-                                                  2 = Truecolour (RGB)
-                                                  3 = Indexed-colour (palette)
-                                                  4 = Greyscale with alpha
-                                                  6 = Truecolour with alpha
+gold            | Width              | 1*uint32 | In pixels, 1 to 2<sup>31</sup> minus 1
+yellow          | Height             | 1*uint32 | In pixels, 1 to 2<sup>31</sup> minus 1
+greenyellow     | Bit depth          | 1*uint8  | Bits per sample or palette index, allowed values depend on [Color type]
+lightskyblue    | Color type         | 1*uint8
+                                                  0 = Greyscale, bit depth 1, 2, 4, 8 or 16
+                                                  2 = Truecolor (RGB), bit depth 8 or 16
+                                                  3 = Indexed-color (palette), bit depth 1, 2, 4 or 8
+                                                  4 = Greyscale with alpha, bit depth 8 or 16
+                                                  6 = Truecolor with alpha, bit depth 8 or 16
 plum            | Compression method | 1*uint8
-                                                  0 = Deflate
+                                                  0 = Deflate, the only defined method
 thistle         | Filter method      | 1*uint8
-                                                  0 = Adaptive filtering with five filter types
+                                                  0 = Adaptive filtering with five filter types, the only defined method
 aquamarine      | Interlace method   | 1*uint8
                                                   0 = None
                                                   1 = Adam7
-tomato          | CRC                | 1*uint32 | CRC-32 of the chunk type and data
-...             | Further chunks     |          | At least one `IDAT` with the image data, each chunk with length, type, data and CRC
-lightsalmon  12 | End chunk          |          | `IEND`, always `00 00 00 00 49 45 4e 44 ae 42 60 82`
+lightsalmon     | CRC                | 1*uint32 | CRC-32 of [Chunk type] through the end of the chunk's data ([Chunk type] through [Interlace method] in this example)
+...             | Further chunks     |          | At least one `IDAT` with the image data, consecutive if there are several; [Color type] 3 needs a `PLTE` chunk before them. Each chunk has length, type, data and CRC
+tomato       12 | End chunk          |          | `IEND`, always `00 00 00 00 49 45 4e 44 ae 42 60 82`
 </pre>
+<p>The case of each letter in a chunk type is a flag: a lowercase first letter marks an ancillary chunk that decoders may ignore, a lowercase second letter a private chunk, and a lowercase fourth letter a chunk that is safe to copy when editing the image; the third letter is always uppercase. The data of all <code>IDAT</code> chunks together is one zlib stream. Animated PNG (APNG) keeps the signature and adds an <code>acTL</code> chunk before the first <code>IDAT</code>, and <code>fcTL</code> and <code>fdAT</code> chunks for the frames; it is part of the specification since the third edition, 2025.</p>
 
 <h2 id="psd">PSD</h2>
 <pre class="info">
@@ -1422,14 +1515,14 @@ lightskyblue       | Color mode             | 1*uint16
                                                          7 = Multichannel
                                                          8 = Duotone
                                                          9 = Lab
-plum               | Color mode data length | 1*uint32 | Palette for indexed images, otherwise 0
-thistle            | Image resources length | 1*uint32 | 0 here; Photoshop writes resolution, thumbnail, XMP and more
-aquamarine         | Layer and mask length  | 1*uint32 |
-tomato             | Layer info length      | 1*uint32 |
-lightsalmon        | Layer count            | 1*int16  | Negative if the first alpha channel holds the merged transparency
-...                | Rest of the file       |          | Layer records with bounds, channels and blend mode (`8BIM` `norm`), the channel data, then the merged image
+plum               | Color mode data length | 1*uint32 | 768-byte palette for indexed images, undocumented duotone specification for duotone images, otherwise 0
+thistle            | Image resources length | 1*uint32 | In bytes, of the image resource blocks that follow; 0 if there are none
+aquamarine         | Layer and mask length  | 1*uint32 | uint64 in PSB
+mediumpurple       | Layer info length      | 1*uint32 | Rounded up to a multiple of 2; uint64 in PSB
+lightsalmon        | Layer count            | 1*int16  | Negative if the first alpha channel of the merged image at the end of the file holds its transparency
+...                | Rest of the file       |          | Layer records with bounds, channels and blend mode (`8BIM`, then a key such as `norm`), the channel data, the global layer mask info, additional layer information (`8BIM` blocks with a key, e.g. for text and effects), then the merged image
 </pre>
-<p>Every section starts with its length, so readers skip what they don't need, and the merged image at the end lets viewers show a PSD without handling layers. Image resources are <code>8BIM</code> blocks with an ID, e.g. a JPEG thumbnail and XMP metadata that names the creating application. PSB files use 8-byte lengths in the layer section.</p>
+<p>The signature is the classic Mac OS file type of Photoshop documents; <code>8BIM</code> is Photoshop's creator code. Image resources are <code>8BIM</code> blocks with an ID, e.g. a JPEG thumbnail and XMP metadata that names the creating application. With Maximize Compatibility off, Photoshop doesn't create the merged image, so the layers must be read to reproduce the final image.</p>
 
 <h2 id="qcow2">QCOW2</h2>
 <pre class="info">
@@ -1458,34 +1551,38 @@ darkblue           | Version                 | 1*uint32
                                                           3 = QCOW2 with feature bits
 orange             | Backing file offset     | 1*uint64 | Offset of the base image's name, 0 if none
 gold               | Backing file name size  | 1*uint32 |
-yellow             | Cluster bits            | 1*uint32 | Cluster size as a power of 2, 16 = 64 KiB
+yellow             | Cluster bits            | 1*uint32 | Cluster size is 2 to the power of [Cluster bits]: 16 = 2<sup>16</sup> bytes = 64 KiB
 greenyellow        | Virtual size            | 1*uint64 | Disk size in bytes
 lightskyblue       | Encryption method       | 1*uint32
                                                           0 = None
-                                                          1 = AES-CBC, deprecated
+                                                          1 = AES-CBC
                                                           2 = LUKS
 plum               | L1 table entries        | 1*uint32 |
 thistle            | L1 table offset         | 1*uint64 |
 aquamarine         | Refcount table offset   | 1*uint64 |
-tomato             | Refcount table clusters | 1*uint32 |
+mediumpurple       | Refcount table clusters | 1*uint32 |
 lightsalmon        | Snapshots               | 1*uint32 | Number of internal snapshots
 khaki              | Snapshot table offset   | 1*uint64 |
 pink               | Incompatible features   | 1*uint64 | Bit masks, readers must refuse unknown bits
-                                                          0x01 = Dirty, not closed cleanly
+                                                          0x01 = Dirty, refcounts may be inconsistent
                                                           0x02 = Corrupt
                                                           0x04 = External data file
-                                                          0x08 = Compression type field used
-palegreen          | Compatible features     | 1*uint64 |
-wheat              | Autoclear features      | 1*uint64 |
-lavender           | Refcount order          | 1*uint32 | Refcount width as a power of 2, 4 = 16 bits
-powderblue         | Header length           | 1*uint32 |
+                                                          0x08 = Non-default [Compression type]
+                                                          0x10 = Extended L2 entries
+palegreen          | Compatible features     | 1*uint64 | Bit masks
+                                                          0x01 = Lazy refcounts
+wheat              | Autoclear features      | 1*uint64 | Bit masks
+                                                          0x01 = Bitmaps extension consistent
+                                                          0x02 = Raw external data
+lavender           | Refcount order          | 1*uint32 | Refcount width is 2 to the power of [Refcount order]: 4 = 2<sup>4</sup> = 16 bits
+powderblue         | Header length           | 1*uint32 | At least 104 and a multiple of 8
 peachpuff          | Compression type        | 1*uint8
-                                                          0 = zlib
+                                                          0 = Deflate
                                                           1 = Zstandard
 -                  | Padding                 | 7*uint8  |
-...                | Rest of the file        |          | Header extensions, backing file name, L1, refcount and L2 tables, data clusters
+...                | Rest of the file        |          | Header extensions, backing file name, L1 and L2 tables, refcount table and blocks, snapshot table, data clusters
 </pre>
-<p>A guest offset is looked up in two levels, the L1 table and an L2 table, which point to the data clusters, so only written clusters take space in the file. With a backing file the image stores only the changes to that base image, and snapshots are kept inside the same file. Version 2 headers end after the snapshot table offset, at 72 bytes.</p>
+<p>An offset on the virtual disk is translated to an offset in the file in two levels: an L1 table entry points to an L2 table, whose entry points to the data cluster. With a backing file the image stores only the changes to that base image, and snapshots are kept inside the same file. Version 2 headers end after the snapshot table offset, at 72 bytes.</p>
 
 <h2 id="rar">RAR</h2>
 <pre class="info">
@@ -1508,8 +1605,8 @@ e8ac000480d00120ceeb4ad680030008
 black              | Signature             | 8*uint8
                                                          52 61 72 21 1a 07 01 00 = RAR 5.0
                                                          52 61 72 21 1a 07 00 = RAR 1.5 to 4.x, 7 bytes
-darkblue           | Header CRC            | 1*uint32 | CRC-32 of the rest of the header
-orange           1 | Header size           | vint     | From the next byte to the end of the header
+darkblue           | Header CRC            | 1*uint32 | CRC-32 of [Header size] through [Extra area]
+orange           1 | Header size           | vint     | In bytes, of [Header type] through [Extra area]
 gold             1 | Header type           | vint
                                                          1 = Main archive header
                                                          2 = File
@@ -1517,9 +1614,13 @@ gold             1 | Header type           | vint
                                                          4 = Encryption
                                                          5 = End of archive
 yellow           1 | Header flags          | vint     | Bit masks
-                                                         0x01 = Extra area present
+                                                         0x01 = [Extra area] present
                                                          0x02 = Data area present
                                                          0x04 = Skip if unknown
+                                                         0x08 = Data area continues from previous volume
+                                                         0x10 = Data area continues in next volume
+                                                         0x20 = Depends on preceding file block
+                                                         0x40 = Preserve child block if host block is modified
 greenyellow      1 | Extra area size       | vint     |
 lightskyblue     1 | Archive flags         | vint     | Bit masks
                                                          0x01 = Volume
@@ -1527,27 +1628,28 @@ lightskyblue     1 | Archive flags         | vint     | Bit masks
                                                          0x04 = Solid
                                                          0x08 = Recovery record present
                                                          0x10 = Locked
--                7 | Extra area            |          | Locator: offset of the quick open record
+lavender         7 | Extra area            |          | Records, e.g. a locator with the offsets of the quick open record and recovery record
 darkblue           | Header CRC            | 1*uint32 |
 orange           1 | Header size           | vint     |
 gold             1 | Header type           | vint     | 2, file
-yellow           1 | Header flags          | vint     | Extra area and data area present
+yellow           1 | Header flags          | vint     | [Extra area] and data area present
 greenyellow      1 | Extra area size       | vint     |
 plum             3 | Data size             | vint     | Compressed size of the file
 thistle          1 | File flags            | vint     | Bit masks
                                                          0x01 = Directory
-                                                         0x02 = Modification time present
+                                                         0x02 = Unix modification time present
                                                          0x04 = CRC-32 present
+                                                         0x08 = Unpacked size unknown
 aquamarine       3 | Unpacked size         | vint     |
--                1 | Attributes            | vint     | Windows or Unix file attributes
-tomato             | File CRC              | 1*uint32 | CRC-32 of the unpacked file
+powderblue       1 | Attributes            | vint     | Windows or Unix file attributes
+mediumpurple       | File CRC              | 1*uint32 | CRC-32 of the unpacked file
 lightsalmon      2 | Compression info      | vint     | Bit-packed: version, solid flag, method (0 = store to 5 = best), dictionary size
 khaki            1 | Host OS               | vint
                                                          0 = Windows
                                                          1 = Unix
 pink             1 | Name length           | vint     |
 palegreen        8 | Name                  | n*char   | UTF-8, `/` as path separator
-...                | Rest of the archive   |          | Modification time, compressed data, further file headers, quick open record
+...                | Rest of the archive   |          | The file header's extra area (e.g. a file time record), compressed data, further headers, quick open record
 darkblue           | Header CRC            | 1*uint32 |
 orange           1 | Header size           | vint     |
 gold             1 | Header type           | vint     | 5, end of archive
@@ -1555,7 +1657,7 @@ yellow           1 | Header flags          | vint     |
 wheat            1 | End of archive flags  | vint
                                                          0x01 = More volumes follow
 </pre>
-<p>A vint stores 7 bits per byte, least significant first; a set top bit means another byte follows. RAR 4 archives use fixed-size block headers after their shorter signature: a 16-bit CRC, a type byte (<code>73</code> = archive header, <code>74</code> = file), flags and size. Self-extracting archives put an executable before the signature, so readers search for it.</p>
+<p>A vint stores 7 bits per byte, least significant first; a set top bit means another byte follows. RAR 4 archives use block headers with fixed-size fields after their shorter signature: a 16-bit CRC, a type byte (<code>73</code> = archive header, <code>74</code> = file), flags and size. Self-extracting archives put an executable of up to 1 MB before the signature.</p>
 
 <h2 id="sqlite">SQLite</h2>
 <pre class="info">
@@ -1584,26 +1686,26 @@ orange             | Write version           | 1*uint8
                                                            1 = Rollback journal
                                                            2 = Write-ahead log (WAL)
 gold               | Read version            | 1*uint8  | Same values
--                  | Reserved space          | 1*uint8  | At the end of each page, e.g. for encryption extensions
+powderblue         | Reserved space          | 1*uint8  | At the end of each page, e.g. for encryption extensions
 -                  | Payload fractions       | 3*uint8  | Always 64, 32, 32
 yellow             | File change counter     | 1*uint32 |
-greenyellow        | Database size           | 1*uint32 | In pages
+greenyellow        | Database size           | 1*uint32 | In pages; only valid if [Version-valid-for] matches [File change counter]
 lightskyblue       | First freelist page     | 1*uint32 | 0 = None
 plum               | Freelist pages          | 1*uint32 |
 thistle            | Schema cookie           | 1*uint32 | Incremented on every schema change
 aquamarine         | Schema format           | 1*uint32 | 1 to 4, current versions write 4
--                  | Default page cache size | 1*uint32 |
--                  | Largest root page       | 1*uint32 | Only in auto-vacuum mode, otherwise 0
-tomato             | Text encoding           | 1*uint32
+peachpuff          | Default page cache size | 1*uint32 |
+yellowgreen        | Largest root page       | 1*uint32 | Only in auto-vacuum mode, otherwise 0
+mediumpurple       | Text encoding           | 1*uint32
                                                            1 = UTF-8
                                                            2 = UTF-16le
                                                            3 = UTF-16be
 khaki              | User version            | 1*uint32 | Free for the application, `PRAGMA user_version`
--                  | Incremental vacuum      | 1*uint32 |
+violet             | Incremental vacuum      | 1*uint32 |
 pink               | Application ID          | 1*uint32 | File format built on SQLite, `PRAGMA application_id`
 -                  | Reserved                | 20*uint8 |
 palegreen          | Version-valid-for       | 1*uint32 | Change counter when the version below was written
-wheat              | SQLite version          | 1*uint32 | X × 1000000 + Y × 1000 + Z, here 3050002 = 3.50.2
+wheat              | SQLite version          | 1*uint32 | Of the SQLite library that last wrote the file; version X.Y.Z is stored as X × 1000000 + Y × 1000 + Z (`00 2e 8a 12` = 3050002 = 3.50.2 in this example)
 lavender           | Page type               | 1*uint8  | Start of the B-tree page header of page 1
                                                             2 = Interior index
                                                             5 = Interior table
@@ -1611,7 +1713,7 @@ lavender           | Page type               | 1*uint8  | Start of the B-tree pa
                                                            13 = Leaf table
 ...                | Rest of the file        |          | Rest of the page header, the `sqlite_schema` table, further pages
 </pre>
-<p>Page 1 holds the header and then the <code>sqlite_schema</code> table, which lists every table and index with its <code>CREATE</code> statement. Formats built on SQLite set the application ID, e.g. <code>47 50 4b 47</code> (<code>GPKG</code>) for GeoPackage. Deleted rows often stay in free pages and freeblocks until the database is vacuumed, which makes SQLite a common source in forensics.</p>
+<p>Page 1 holds the header and then the root of the <code>sqlite_schema</code> table, which lists every table, index, view and trigger with its <code>CREATE</code> statement. Formats built on SQLite can set the application ID, e.g. <code>47 50 4b 47</code> (<code>GPKG</code>) for GeoPackage. Deleted rows often stay in free pages and freeblocks until the database is vacuumed, unless <code>secure_delete</code> is on. The rollback journal, named like the database with <code>-journal</code> appended, starts with <code>d9 d5 05 f9 20 a1 63 d7</code>; a commit deletes it, truncates it or overwrites its header. In WAL mode, changes go to a <code>-wal</code> file instead: a 32-byte header starting with <code>37 7f 06 82</code> or <code>37 7f 06 83</code> (little- or big-endian checksums), then frames of a 24-byte header and one page; after a checkpoint, new frames overwrite the old ones from the start.</p>
 
 <h2 id="tar">TAR</h2>
 <pre class="info">
@@ -1636,29 +1738,29 @@ Byte-order: None, numbers are octal text
 007573746172003030726f6f74000000
 </pre>
 <pre class="legend">
-                   | Field             | Type     | Description
-lightskyblue       | File name         | 100*char | 0-terminated if shorter
-plum               | Mode              | 8*char   | Permissions as octal text, e.g. `0000644`
-thistle            | Owner ID          | 8*char   | Octal text
-aquamarine         | Group ID          | 8*char   | Octal text
-gold               | Size              | 12*char  | File size in bytes, octal text
-yellow             | Modification time | 12*char  | Unix time, octal text
-tomato             | Header checksum   | 8*char   | Sum of all header bytes, counting this field as spaces
-greenyellow        | Type flag         | 1*char
-                                                     0 = Regular file
-                                                     1 = Hard link
-                                                     2 = Symbolic link
-                                                     5 = Directory
-...                | Link name         | 100*char | Target of a link, empty here
-black              | Signature         | 6*char
-                                       75 73 74 61 72 00 = `ustar` and a 0 byte, POSIX
-                                       75 73 74 61 72 20 = `ustar` and a space, old GNU format
-darkblue           | Version           | 2*char
-                                                 30 30 = `00`, POSIX
-                                                 20 00 = Space and a 0 byte, old GNU format
-...                | Rest of the archive |        | Owner and group names, path prefix, file data in 512-byte blocks, two zero blocks at the end
+                   | Field               | Type     | Description
+lightskyblue       | File name           | 100*char | 0-terminated if shorter; longer paths continue in the path prefix
+plum               | Mode                | 8*char   | Permissions as octal text, e.g. `0000644`
+thistle            | Owner ID            | 8*char   | Octal text
+aquamarine         | Group ID            | 8*char   | Octal text
+gold               | Size                | 12*char  | File size in bytes, octal text, or for sizes from 8 GiB `80` and an 11-byte big-endian number (base-256)
+yellow             | Modification time   | 12*char  | Unix time, octal text
+mediumpurple       | Header checksum     | 8*char   | Sum of all header bytes, counting the checksum as spaces; octal text, usually 6 digits, a 0 byte and a space
+greenyellow        | Type flag           | 1*char
+                                                       0 = Regular file
+                                                       1 = Hard link
+                                                       2 = Symbolic link
+                                                       5 = Directory
+...                | Link name           | 100*char | Target of a link, 0-terminated if shorter
+black              | Signature           | 6*char
+                                         75 73 74 61 72 00 = POSIX
+                                         75 73 74 61 72 20 = Old GNU format
+darkblue           | Version             | 2*char
+                                                   30 30 = POSIX
+                                                   20 00 = Old GNU format
+...                | Rest of the archive |          | Owner and group names, device numbers, path prefix, file data in 512-byte blocks, two zero blocks at the end
 </pre>
-<p>Tar has no signature at the start: a file begins with its name. The <code>ustar</code> signature at byte 257 is the closest thing, and older tar files don't have it.</p>
+<p>Tar has no signature at the start: a file begins with its name. The <code>ustar</code> signature at offset 0x101 is the closest thing, and older tar files don't have it.</p>
 
 <h2 id="tiff">TIFF</h2>
 <pre class="info">
@@ -1686,7 +1788,7 @@ gold               | Tag              | 1*uint16
                                                    0x0100 = Image width
                                                    0x0101 = Image height
                                                    0x0103 = Compression
-                                                   0x0111 = Strip offsets, where the image data is
+                                                   0x0111 = Strip offsets, where the [Image data] is
                                                    0x8769 = Exif IFD offset
 yellow             | Field type       | 1*uint16
                                                    1 = BYTE
@@ -1696,11 +1798,11 @@ yellow             | Field type       | 1*uint16
                                                    5 = RATIONAL, two LONGs
 greenyellow        | Count            | 1*uint32 | Number of values
 lightskyblue       | Value or offset  | 1*uint32 | The value itself if it fits into 4 bytes, otherwise its offset
-plum            12 | Second entry     |          | Image height: tag `0x0101`, LONG, 1 value, 2
-...                | Rest of the file |          | Further entries sorted by tag, offset of the next IFD (0 = none), values that didn't fit
-thistle         12 | Image data       |          | One strip, 4 red pixels of 3 bytes each
+plum            12 | Second entry     |          | Image height: tag `0x0101`, LONG, 1 value, 2 pixels
+...                | Rest of the file |          | Further entries sorted by tag, offset of the next IFD (0 = none), values too large for [Value or offset]
+-               12 | Image data       |          | Pixel data, in strips; one strip of 4 red RGB pixels in this example
 </pre>
-<p>Each IFD ends with the offset of the next one, so a file can hold several images, e.g. fax pages or a thumbnail. BigTIFF, for files over 4 GiB, uses <code>2b</code> instead of <code>2a</code> and 64-bit offsets. The Exif block in <a href="#jpeg">JPEG</a> photos is a TIFF structure with the same header, and camera raw formats like DNG and NEF are TIFF files.</p>
+<p>Each IFD (image file directory) ends with the offset of the next one, so a file can hold several images, e.g. fax pages or a thumbnail. BigTIFF, for files over 4 GiB, has the signature <code>49 49 2b 00</code> or <code>4d 4d 00 2b</code> and 64-bit offsets. The Exif block in <a href="#jpeg">JPEG</a> photos is a TIFF structure with the same header, and camera raw formats like DNG and NEF are TIFF files.</p>
 
 <h2 id="vdi">VDI</h2>
 <pre class="info">
@@ -1732,27 +1834,27 @@ darkblue           | Banner           | 64*char  | Text, depends on the creator,
 black              | Signature        | 4*uint8  | `7f 10 da be`
 orange             | Minor version    | 1*uint16 | 1
 gold               | Major version    | 1*uint16 | 1
-yellow             | Header size      | 1*uint32 | 384
+yellow             | Header size      | 1*uint32 | 384, or 400 with the logical geometry at the end
 greenyellow        | Image type       | 1*uint32
                                                    1 = Dynamic
                                                    2 = Fixed
                                                    3 = Undo
                                                    4 = Differencing
 lightskyblue       | Flags            | 1*uint32 |
-...            256 | Comment          |          | UTF-8, usually empty
+...                | Comment          | 256*char | UTF-8, usually empty
 plum               | Block map offset | 1*uint32 |
 thistle            | Data offset      | 1*uint32 |
 -                  | Legacy geometry  | 4*uint32 | Cylinders, heads, sectors, sector size
 -                  | Unused           | 1*uint32 |
 aquamarine         | Disk size        | 1*uint64 | In bytes
-tomato             | Block size       | 1*uint32 | 1 MiB
+mediumpurple       | Block size       | 1*uint32 | 1 MiB
 lightsalmon        | Block extra data | 1*uint32 |
 khaki              | Blocks           | 1*uint32 |
 pink               | Allocated blocks | 1*uint32 |
 palegreen          | Image UUID       | 16*uint8 |
-...                | Rest of the file |          | UUIDs of the last change and of the parent image, block map, then the allocated blocks
+...                | Rest of the file |          | UUIDs of the last change, the parent image and the parent's last change, logical geometry if [Header size] is 400, block map, then the allocated blocks
 </pre>
-<p>The banner is only informational, readers check the signature at byte 64. Older VirtualBox versions wrote <code>Sun xVM VirtualBox</code> or <code>innotek VirtualBox</code> into it. The block map has one entry per 1 MiB block of the disk: <code>ff ff ff ff</code> for a block never written, otherwise its position in the file.</p>
+<p>The banner is only informational; VirtualBox and QEMU identify the file by the signature at offset 0x40. Older VirtualBox versions wrote <code>innotek VirtualBox</code>, <code>Sun xVM VirtualBox</code>, <code>Sun VirtualBox</code> or <code>Oracle VM VirtualBox</code> into it. The block map has one entry per block of the disk: <code>ff ff ff ff</code> for a block never written, <code>fe ff ff ff</code> for a block of zeros, otherwise the block's number in the data area, which starts at the data offset.</p>
 
 <h2 id="vhd">VHD</h2>
 <pre class="info">
@@ -1772,35 +1874,38 @@ ffffe5b3d86e7e392c0c4cc7bcb30afd
 62d44fbc000000000000000000000000
 </pre>
 <pre class="legend">
-                   | Field               | Type     | Description
-...                | Disk data           |          | Raw sectors for a fixed disk
-black              | Signature           | 8*char   | `conectix`
-darkblue           | Features            | 1*uint32 | Bit 0x02 always set
-orange             | Format version      | 1*uint32 | `00 01 00 00`, 1.0
-gold               | Data offset         | 1*uint64 | Offset of the dynamic header, all `ff` for fixed disks
-yellow             | Timestamp           | 1*uint32 | Seconds since 2000-01-01 UTC
+                   | Field               | Type      | Description
+...                | Disk data           |           | Raw sectors for a fixed disk
+black              | Signature           | 8*char    | `conectix`
+darkblue           | Features            | 1*uint32
+                                                       0x00000001 = Temporary, may be deleted on shutdown
+                                                       0x00000002 = Reserved, always set
+orange             | Format version      | 1*uint32  | `00 01 00 00`, 1.0
+gold               | Data offset         | 1*uint64  | Offset of the dynamic header, all `ff` for fixed disks
+yellow             | Timestamp           | 1*uint32  | Seconds since 2000-01-01 UTC
 greenyellow        | Creator application | 4*char
-                                                      `vpc ` = Virtual PC
-                                                      `vs  ` = Virtual Server
-                                                      `win ` = Windows
-                                                      `qemu` = QEMU
-lightskyblue       | Creator version     | 1*uint32 |
+                                                       `vpc ` = Virtual PC
+                                                       `vs  ` = Virtual Server
+                                                       `win ` = Windows
+                                                       `qemu` = QEMU
+lightskyblue       | Creator version     | 1*uint32  |
 plum               | Creator host OS     | 4*char
-                                                      `Wi2k` = Windows
-                                                      `Mac ` = Mac
-thistle            | Original size       | 1*uint64 | In bytes
-aquamarine         | Current size        | 1*uint64 | In bytes
-tomato             | Cylinders           | 1*uint16 |
-lightsalmon        | Heads               | 1*uint8  |
-khaki              | Sectors per track   | 1*uint8  |
+                                                       `Wi2k` = Windows
+                                                       `Mac ` = Mac
+thistle            | Original size       | 1*uint64  | In bytes
+aquamarine         | Current size        | 1*uint64  | In bytes
+mediumpurple       | Cylinders           | 1*uint16  |
+lightsalmon        | Heads               | 1*uint8   |
+khaki              | Sectors per track   | 1*uint8   |
 pink               | Disk type           | 1*uint32
-                                                      2 = Fixed
-                                                      3 = Dynamic
-                                                      4 = Differencing
-palegreen          | Checksum            | 1*uint32 | One's complement of the byte sum of the footer
-wheat              | Unique ID           | 16*uint8 | Differencing disks name their parent by it
-lavender           | Saved state         | 1*uint8  | 1 if a VM was saved with this disk
-...            427 | Reserved            |          | 0
+                                                       2 = Fixed
+                                                       3 = Dynamic
+                                                       4 = Differencing
+palegreen          | Checksum            | 1*uint32  | Sum of all bytes from [Signature] through [Reserved] except [Checksum], then every bit of the sum inverted
+wheat              | Unique ID           | 16*uint8  | Differencing disks name their parent by it
+lavender           | Saved state         | 1*uint8   | 1 if a VM was saved with this disk
+...                | Reserved            | 427*uint8 | 0
+
 </pre>
 <p>A fixed VHD is the raw disk with the footer appended, so its only signature is in the last 512 bytes. Dynamic and differencing disks also start with a copy of the footer, followed by a dynamic header <code>cxsparse</code> and the block allocation table. Images from before Virtual PC 2004 have a 511-byte footer. The signature is Connectix with one n.</p>
 
@@ -1825,26 +1930,26 @@ ae6c4697ec1b4ae2890fd49a9e6d3e06
 <pre class="legend">
                    | Field            | Type     | Description
 black              | Signature        | 8*char   | `vhdxfile`
-darkblue        24 | Creator          | n*char   | UTF-16, up to 512 bytes, here `QEMU v10.1.5`
-...          65504 | Reserved         |          | Rest of the creator field, then 0 up to 64 KiB
+darkblue        24 | Creator          | n*char   | UTF-16, up to 512 bytes, `QEMU v10.1.5` in this example
+...          65504 | Reserved         |          | Rest of the [Creator] field, then 0 up to offset 0x10000
 orange             | Header signature | 4*char   | `head`
-gold               | Checksum         | 1*uint32 | CRC-32C of the 4 KiB header, with this field set to 0
-yellow             | Sequence number  | 1*uint64 | Of the two headers the one with the higher number is current
+gold               | Checksum         | 1*uint32 | CRC-32C of the 4 KiB block from [Header signature] on,<br>with [Checksum] set to 0
+yellow             | Sequence number  | 1*uint64 | A second header follows at offset 0x20000; the valid one with the higher number is current
 greenyellow        | File write GUID  | 16*uint8 | Changes when the file is first written after opening
-lightskyblue       | Data write GUID  | 16*uint8 | Changes when the disk contents are first written
-plum               | Log GUID         | 16*uint8 | All 0 if the log is empty
+lightskyblue       | Data write GUID  | 16*uint8 | Changes when the disk contents are first written after opening
+plum               | Log GUID         | 16*uint8 | All 0 if the log is empty; otherwise the log must be replayed before use
 thistle            | Log version      | 1*uint16 | 0
 aquamarine         | Version          | 1*uint16 | 1
-tomato             | Log length       | 1*uint32 | 1 MiB
-lightsalmon        | Log offset       | 1*uint64 | 1 MiB
-...                | Rest of the file |          | Second header at 128 KiB, region tables `regi` at 192 and 256 KiB, then log, block allocation table and metadata
+mediumpurple       | Log length       | 1*uint32 | Multiple of 1 MiB
+lightsalmon        | Log offset       | 1*uint64 | Multiple of 1 MiB
+...                | Rest of the file |          | 0 up to 4 KiB after [Header signature], second header at offset 0x20000, region tables `regi` at offsets 0x30000 and 0x40000, then the log, block allocation table and metadata, each at a multiple of 1 MiB
 </pre>
-<p>Every structure exists twice or is protected by the log, so a crash during an update leaves at least one valid copy; a reader picks the header with the higher sequence number. The headers and region tables carry a CRC-32C. A non-empty log GUID means the last updates still have to be replayed from the log.</p>
+<p>Updates to the region table, block allocation table and metadata are first written to the log, a journal inside the file, and then applied, so they can be replayed after a crash. The headers hold the log's offset, so they cannot be updated through the log; instead every VHDX has two headers, and an update overwrites the older one with a sequence number one higher, so a power failure during the write leaves the other one valid. The region table also exists twice. The headers, region tables and log entries carry a CRC-32C.</p>
 
 <h2 id="vmdk">VMDK</h2>
 <pre class="info">
 Extension: `.vmdk`
-Creator: VMware, 1999
+Creator: VMware, 2003
 Software: VMware Workstation, ESXi, VirtualBox, QEMU
 Specification: Virtual Disk Format, VMware; described by <a href="https://github.com/libyal/libvmdk/blob/main/documentation/VMWare%20Virtual%20Disk%20Format%20(VMDK).asciidoc" target="_blank" rel="noreferrer">libvmdk</a>
 
@@ -1864,35 +1969,36 @@ Byte-order: Little-endian
 black              | Signature                  | 4*char   | `KDMV`
 darkblue           | Version                    | 1*uint32 | 1, 2 or 3
 orange             | Flags                      | 1*uint32 | Bit masks
-                                                             0x00001 = Newline test valid
+                                                             0x00001 = [Newline test] valid
                                                              0x00002 = Redundant grain table
+                                                             0x00004 = Zeroed-grain table entries
                                                              0x10000 = Compressed grains
                                                              0x20000 = Markers, stream-optimized
 gold               | Capacity                   | 1*uint64 | Disk size in 512-byte sectors
 yellow             | Grain size                 | 1*uint64 | In sectors, 128 = 64 KiB
-greenyellow        | Descriptor offset          | 1*uint64 | In sectors
+greenyellow        | Descriptor offset          | 1*uint64 | In sectors; 0 if there is no embedded descriptor
 lightskyblue       | Descriptor size            | 1*uint64 | In sectors
 plum               | Grain table entries        | 1*uint32 | 512
 thistle            | Redundant directory offset | 1*uint64 | In sectors
-aquamarine         | Grain directory offset     | 1*uint64 | In sectors
-tomato             | Overhead                   | 1*uint64 | Sectors before the first grain
+aquamarine         | Grain directory offset     | 1*uint64 | In sectors; all `ff` in stream-optimized disks that write it at the end, then a copy of the header 1024 bytes before the end of the file holds it
+mediumpurple       | Overhead                   | 1*uint64 | Sectors before the first grain
 lightsalmon        | Unclean shutdown           | 1*uint8  | 1 while the disk is open
 khaki              | Newline test               | 4*uint8  | `0a 20 0d 0a`: LF, space, CR LF, detects text-mode transfers
 pink               | Compression                | 1*uint16
                                                              0 = None
                                                              1 = Deflate
-...            433 | Padding                    |          | Up to the end of the first sector
+...            433 | Padding                    |          | 0 up to offset 0x200
 palegreen          | Descriptor                 | 21*char  | `# Disk DescriptorFile`
-...                | Rest of the file           |          | The rest of the text descriptor, grain directories and tables, then the grains
+...                | Rest of the file           |          | The rest of the [Descriptor], grain directories and tables, then the grains
 </pre>
-<p>A VMDK disk is a text descriptor that lists the extents holding the data. In a sparse disk like this one the descriptor is embedded at sector 1, behind the <code>KDMV</code> header. Flat disks keep it in a separate small <code>.vmdk</code> file that starts with <code># Disk DescriptorFile</code>, next to the extents <code>-flat.vmdk</code>, or <code>-f001.vmdk</code> and up when split, which are raw data without a header. Split sparse extents, <code>-s001.vmdk</code> and up, each start with their own <code>KDMV</code> header.</p>
+<p>A VMDK disk is a text descriptor that lists the extents holding the data. A single-file sparse disk embeds the descriptor after its <code>KDMV</code> header. Flat disks keep it in a separate small <code>.vmdk</code> file that starts with <code># Disk DescriptorFile</code>, next to the extents <code>-flat.vmdk</code>, or <code>-f001.vmdk</code> and up when split, which are raw data without a header. Split sparse disks also have a separate descriptor file; their extents, <code>-s001.vmdk</code> and up, each start with their own <code>KDMV</code> header.</p>
 
 <h2 id="wav">WAV</h2>
 <pre class="info">
 Extension: `.wav`
 Creator: Microsoft and IBM, 1991
 Software: libsndfile, SoX
-Specification: <a href="https://www.loc.gov/preservation/digital/formats/fdd/fdd000001.shtml" target="_blank" rel="noreferrer">Library of Congress format description</a>
+Specification: <a href="https://www.mmsp.ece.mcgill.ca/Documents/AudioFormats/WAVE/Docs/riffmci.pdf" target="_blank" rel="noreferrer">Multimedia Programming Interface and Data Specifications 1.0</a> and <a href="https://www.mmsp.ece.mcgill.ca/Documents/AudioFormats/WAVE/Docs/RIFFNEW.pdf" target="_blank" rel="noreferrer">Multimedia Data Standards Update</a>; Extensible, <a href="https://learn.microsoft.com/en-us/previous-versions/windows/hardware/design/dn653308(v=vs.85)" target="_blank" rel="noreferrer">Multiple channel audio data and WAVE files</a>; RF64, <a href="https://tech.ebu.ch/docs/tech/tech3306v1_1.pdf" target="_blank" rel="noreferrer">EBU Tech 3306</a>
 
 Byte-order: Little-endian
 </pre>
@@ -1902,36 +2008,38 @@ Byte-order: Little-endian
 </pre>
 <pre class="legend">
                    | Field             | Type     | Description
-black              | Signature         | 4*char   | `RIFF`
-darkblue           | File size         | 1*uint32 | Size of the rest of the file (file size − 8)
-black              | Form type         | 4*char   | `WAVE`, second part of the signature
+black              | Signature         | 4*char
+                                                    `RIFF` = 32-bit sizes
+                                                    `RF64` = 64-bit sizes in a `ds64` chunk, right after the [Form type]
+darkblue           | File size         | 1*uint32 | Size of the rest of the file (file size minus 8); `ff ff ff ff` if the size is in the `ds64` chunk
+black              | Form type         | 4*char   | `WAVE`, second part of the [Signature]
 orange             | Format chunk ID   | 4*char   | `fmt `, with a trailing space
-gold               | Format chunk size | 1*uint32 | 16 for PCM
+gold               | Format chunk size | 1*uint32 | In bytes, of [Audio format] through [Bits per sample], plus any fields other formats add after it: 16 for PCM, at least 18 for other formats, at least 40 for Extensible
 yellow             | Audio format      | 1*uint16
-                                                      1 = PCM
-                                                      3 = IEEE float
-                                                      6 = A-law
-                                                      7 = μ-law
+                                                 0x0001 = PCM
+                                                 0x0003 = IEEE float
+                                                 0x0006 = A-law
+                                                 0x0007 = μ-law
                                                  0xfffe = Extensible, format given by a GUID
 greenyellow        | Channels          | 1*uint16
                                                       1 = Mono
                                                       2 = Stereo
 lightskyblue       | Sample rate       | 1*uint32 | In Hz
-plum               | Byte rate         | 1*uint32 | Sample rate × block align
-thistle            | Block align       | 1*uint16 | Channels × bytes per sample
+plum               | Byte rate         | 1*uint32 | Average; for PCM, [Sample rate] × [Block align]
+thistle            | Block align       | 1*uint16 | For PCM, [Channels] × [Bits per sample] / 8, rounded up
 aquamarine         | Bits per sample   | 1*uint16 | Usually 8, 16, 24 or 32
-tomato             | Data chunk ID     | 4*char   | `data`
-lightsalmon        | Data chunk size   | 1*uint32 | Length of the sample data
--                4 | Sample data       | n*uint8  | 8-bit samples are unsigned, larger ones signed
+mediumpurple       | Data chunk ID     | 4*char   | `data`
+lightsalmon        | Data chunk size   | 1*uint32 | Length of the [Sample data]; if odd, a padding byte follows that is not counted; `ff ff ff ff` if the size is in the `ds64` chunk
+-                4 | Sample data       | n*uint8  | In PCM, samples of up to 8 bits are unsigned, larger ones signed
 </pre>
-<p>Other chunks, e.g. <code>LIST</code> for metadata, can appear between these. The same RIFF layout with the form type <code>AVI </code> or <code>WEBP</code> identifies AVI videos and WebP images.</p>
+<p>Other chunks, e.g. <code>LIST</code> for metadata, can appear before, between or after the format and data chunks; the format chunk always precedes the data chunk. The same RIFF layout with the form type <code>AVI </code> or <code>WEBP</code> identifies AVI videos and WebP images.</p>
 
 <h2 id="webp">WEBP</h2>
 <pre class="info">
 Extension: `.webp`
 Creator: Google, 2010
 Software: libwebp
-Specification: <a href="https://www.rfc-editor.org/rfc/rfc9649" target="_blank" rel="noreferrer">RFC 9649</a>
+Specification: <a href="https://www.rfc-editor.org/rfc/rfc9649" target="_blank" rel="noreferrer">RFC 9649</a>; VP8, <a href="https://www.rfc-editor.org/rfc/rfc6386" target="_blank" rel="noreferrer">RFC 6386</a>
 
 Byte-order: Little-endian
 </pre>
@@ -1943,25 +2051,29 @@ febcc042ee1dffaeb4000000
 <pre class="legend">
                    | Field      | Type     | Description
 black              | Signature  | 4*char   | `RIFF`
-darkblue           | File size  | 1*uint32 | Size of the rest of the file (file size − 8)
-black              | Form type  | 4*char   | `WEBP`, second part of the signature
+darkblue           | File size  | 1*uint32 | Size of the rest of the file (file size minus 8)
+black              | Form type  | 4*char   | `WEBP`, second part of the [Signature]
 orange             | Chunk ID   | 4*char
                                              `VP8 ` = Lossy, with a trailing space
                                              `VP8L` = Lossless
-                                             `VP8X` = Extended: alpha, animation or metadata
-gold               | Chunk size | 1*uint32 |
--                  | Frame tag  | 3*uint8  | Bit-packed: key frame, version, size of the first partition
+                                             `VP8X` = Extended: color profile, alpha, animation or metadata
+gold               | Chunk size | 1*uint32 | Length of the chunk data, [Frame tag] through [Image data]; if odd, a padding byte follows that is not counted
+yellow             | Frame tag  | 3*uint8  | Bit masks, little-endian
+                                              0x000001 = Frame type, 0 = key frame
+                                              0x00000e = Version
+                                              0x000010 = Show frame
+                                              0xffffe0 = Size of the first partition
 greenyellow        | Start code | 3*uint8  | Always `9d 01 2a`
 lightskyblue       | Width      | 1*uint16 | Lower 14 bits; the upper 2 are a scaling factor
 plum               | Height     | 1*uint16 | Lower 14 bits; the upper 2 are a scaling factor
 -               42 | Image data |          | VP8 compressed data
 </pre>
-<p>The same RIFF layout as WAV, with a different form type.</p>
+<p>In the extended format, the chunks needed to decode the image must appear in a fixed order: <code>VP8X</code>, the optional <code>ICCP</code> and <code>ANIM</code>, then the image data (<code>ALPH</code> and <code>VP8 </code> or <code>VP8L</code>, or <code>ANMF</code> frames if animated). The metadata chunks <code>EXIF</code> and <code>XMP </code> follow the image data but may appear out of order.</p>
 
 <h2 id="xz">XZ</h2>
 <pre class="info">
 Extension: `.xz`, `.txz`
-Creator: Lasse Collin, Tukaani Project, 2009
+Creator: Lasse Collin and Igor Pavlov, 2009
 Software: XZ Utils, liblzma
 Specification: <a href="https://tukaani.org/xz/xz-file-format.txt" target="_blank" rel="noreferrer">The .xz File Format</a>
 
@@ -1982,12 +2094,12 @@ darkblue           | Stream flags        | 2*uint8  | Check type for the uncompr
                                                        00 01 = CRC-32
                                                        00 04 = CRC-64
                                                        00 0a = SHA-256
-orange             | Stream header CRC   | 1*uint32 | CRC-32 of the stream flags
-gold               | Block header size   | 1*uint8  | (n + 1) × 4 bytes
+orange             | Stream header CRC   | 1*uint32 | CRC-32 of the [Stream flags]
+gold               | Block header size   | 1*uint8  | The block header, [Block header size] through [Block header CRC], is ([Block header size] + 1) × 4 bytes
 yellow             | Block flags         | 1*uint8  | Bit masks
-                                                       0x03 = Number of filters − 1
-                                                       0x40 = Compressed size present
-                                                       0x80 = Uncompressed size present
+                                                       0x03 = Number of filters minus 1
+                                                       0x40 = [Compressed size] present
+                                                       0x80 = [Uncompressed size] present
 greenyellow      1 | Compressed size     | vint     |
 lightskyblue     1 | Uncompressed size   | vint     |
 plum             1 | Filter ID           | vint
@@ -1996,17 +2108,20 @@ plum             1 | Filter ID           | vint
                                                        0x21 = LZMA2
 thistle          2 | Filter properties   |          | Their size, then the LZMA2 dictionary size: `16` = 8 MiB
 -                  | Header padding      | 9*uint8  |
-aquamarine         | Block header CRC    | 1*uint32 |
-tomato           7 | Compressed data     |          | LZMA2 chunk, stored uncompressed here: `01`, size − 1, the data, `00` as end marker
+aquamarine         | Block header CRC    | 1*uint32 | CRC-32 of [Block header size] through [Header padding]
+-                7 | Compressed data     |          | LZMA2 chunks, each starting with a control byte, then `00` as end marker; uncompressed chunks hold their size as big-endian uint16 (+1), then the data
+                                                       0x01 = Uncompressed chunk, dictionary reset
+                                                       0x02 = Uncompressed chunk, no dictionary reset
+                                                       `0x80` to `0xff` = LZMA chunk
 -                  | Block padding       | 1*uint8  | To a multiple of 4
-lightsalmon        | Check               | 1*uint64 | CRC-64 of the uncompressed data
-khaki            8 | Index               |          | Number of blocks, compressed and uncompressed size of each, padding, CRC-32
-pink               | Stream footer CRC   | 1*uint32 |
-palegreen          | Backward size       | 1*uint32 | Size of the index: (n + 1) × 4 bytes
-wheat              | Stream flags        | 2*uint8  | Copy of the header's
-black              | Footer magic        | 2*char   | `YZ`
+mediumpurple       | Check               | 1*uint64 | Checksum of the uncompressed data, its type set in [Stream flags]; absent with None
+lightsalmon      8 | Index               |          | `00`, the number of blocks, then each block's size without [Block padding] and its uncompressed size, then padding and a CRC-32. Blocks start right after [Stream header CRC]; adding the sizes, each rounded up to a multiple of 4, gives each block's position
+khaki              | Stream footer CRC   | 1*uint32 | CRC-32 of [Backward size] and [Stream flags copy]
+pink               | Backward size       | 1*uint32 | Locates the [Index] from the end of the stream: it is ([Backward size] + 1) × 4 bytes long and ends right before [Stream footer CRC]
+palegreen          | Stream flags copy   | 2*uint8  | Same as [Stream flags]
+tomato             | Footer magic        | 2*char   | `YZ`, ends each stream; a file can hold several streams, and the last one may be followed by stream padding (null bytes, a multiple of 4)
 </pre>
-<p>A vint stores 7 bits per byte, least significant first; a set top bit means another byte follows. The footer gives the index size, so readers can find the index from the end and seek to any block, like with <a href="#zip">ZIP</a>. The 2024 backdoor in XZ Utils (CVE-2024-3094) was hidden in test files posing as corrupt .xz archives.</p>
+<p>A vint stores 7 bits per byte, least significant first; a set top bit means another byte follows. The 2024 backdoor in XZ Utils (CVE-2024-3094) was hidden in two test files, a supposedly corrupt .xz file and a .lzma file.</p>
 
 <h2 id="zip">ZIP</h2>
 <pre class="info">
@@ -2025,46 +2140,52 @@ Byte-order: Little-endian
 00000100010033000000260000000000
 </pre>
 <pre class="legend">
-                   | Field                              | Type     | Description
-black              | Local file header signature        | 4*uint8  | `50 4b 03 04`
-darkblue           | Version needed to extract          | 1*uint16 | ZIP version × 10
-                                                                       10 = 1.0, stored files
-                                                                       20 = 2.0, Deflate, folders, encryption
-                                                                       45 = 4.5, ZIP64
-orange             | General purpose flags              | 1*uint16
-                                                                   0x0001 = Encrypted
-                                                                   0x0008 = CRC-32 and sizes follow the data (data descriptor)
-                                                                   0x0800 = File name and comment are UTF-8
-gold               | Compression method                 | 1*uint16
-                                                                        0 = Stored, no compression
-                                                                        8 = Deflate
-                                                                        9 = Deflate64
-                                                                       12 = BZIP2
-                                                                       14 = LZMA
-                                                                       93 = Zstandard
-                                                                       95 = XZ
-yellow             | Last modified time                 | 1*uint16 | MS-DOS format: hour, minute, second / 2
-greenyellow        | Last modified date                 | 1*uint16 | MS-DOS format: year − 1980, month, day
-tomato             | CRC-32                             | 1*uint32 | Of the uncompressed data
-lightsalmon        | Compressed size                    | 1*uint32 |
-plum               | Uncompressed size                  | 1*uint32 |
-thistle            | File name length                   | 1*uint16 |
-aquamarine         | Extra field length                 | 1*uint16 |
-lightskyblue     5 | File name                          | n*char   | Not 0-terminated, `/` as path separator
-...                | File data and central directory    |          | The file's data, then the central directory with one entry per file, each starting with `50 4b 01 02`
-black              | End of central directory signature | 4*uint8  | `50 4b 05 06`
--                  | Split archive fields               | 3*uint16 | Disk numbers and the entry count on this disk, only meaningful for split archives
-khaki              | Total entries                      | 1*uint16 | Files in the central directory
-pink               | Central directory size             | 1*uint32 |
-palegreen          | Central directory offset           | 1*uint32 | From the start of the file
-wheat              | Comment length                     | 1*uint16 | Followed by the comment, usually empty
+                   | Field                                   | Type     | Description
+black              | Local file header signature             | 4*uint8  | `50 4b 03 04`
+darkblue           | Version needed to extract               | 1*uint16 | ZIP version × 10
+                                                                            10 = 1.0, stored files
+                                                                            20 = 2.0, Deflate, folders, encryption
+                                                                            45 = 4.5, ZIP64
+orange             | General purpose flags                   | 1*uint16
+                                                                        0x0001 = Encrypted
+                                                                        0x0008 = [CRC-32] and sizes follow the data (data descriptor)
+                                                                        0x0800 = [File name] and comment are UTF-8
+gold               | Compression method                      | 1*uint16
+                                                                             0 = Stored, no compression
+                                                                             8 = Deflate
+                                                                             9 = Deflate64
+                                                                            12 = BZIP2
+                                                                            14 = LZMA
+                                                                            93 = Zstandard
+                                                                            95 = XZ
+yellow             | Last modified time                      | 1*uint16 | Bit masks, MS-DOS format
+                                                                        0xf800 = Hour
+                                                                        0x07e0 = Minute
+                                                                        0x001f = Second (× 2)
+greenyellow        | Last modified date                      | 1*uint16 | Bit masks, MS-DOS format
+                                                                        0xfe00 = Year (+1980)
+                                                                        0x01e0 = Month
+                                                                        0x001f = Day
+lightskyblue       | CRC-32                                  | 1*uint32 | Of the uncompressed data
+plum               | Compressed size                         | 1*uint32 |
+thistle            | Uncompressed size                       | 1*uint32 |
+aquamarine         | File name length                        | 1*uint16 |
+mediumpurple       | Extra field length                      | 1*uint16 |
+lightsalmon      5 | File name                               | n*char   | Not 0-terminated, `/` as path separator
+...                | Extra field, data and central directory |          | The extra field ([Extra field length] bytes), the file's data, then the central directory with one entry per file or folder, each starting with `50 4b 01 02`
+black              | End of central directory signature      | 4*uint8  | `50 4b 05 06`
+khaki              | Split archive fields                    | 3*uint16 | Disk numbers and the entry count on this disk, only meaningful for split archives
+pink               | Total entries                           | 1*uint16 | Entries in the central directory, files and folders
+palegreen          | Central directory size                  | 1*uint32 |
+wheat              | Central directory offset                | 1*uint32 | From the start of the file
+lavender           | Comment length                          | 1*uint16 | Followed by the comment, usually empty
 </pre>
-<p>Readers find the end of central directory record by scanning backwards from the end of the file for its signature, so data can be prepended to a ZIP, e.g. in self-extracting archives. Office Open XML (DOCX, XLSX, PPTX), OpenDocument, JAR, APK and EPUB are ZIP files, told apart by the files inside. Office Open XML files always contain <code>[Content_Types].xml</code>; Microsoft Office writes it as the first entry, so the name appears at byte 30, while LibreOffice starts with <code>_rels/.rels</code>. EPUB and OpenDocument store an uncompressed file named <code>mimetype</code> first, so its content, e.g. <code>application/epub+zip</code>, appears at byte 38 and works as a second signature.</p>
+<p>The comment gives the end of central directory record no fixed position, so it is found by searching backwards from the end of the file for its signature. Office Open XML (DOCX, XLSX, PPTX), OpenDocument, JAR, APK and EPUB are ZIP files, told apart by the files inside. Office Open XML files always contain <code>[Content_Types].xml</code>; its position varies, e.g. LibreOffice starts with <code>_rels/.rels</code>. EPUB must, and OpenDocument should, store an uncompressed file named <code>mimetype</code> first, so its content, e.g. <code>application/epub+zip</code>, appears at offset 0x26 and works as a second signature.</p>
 
 <h2 id="zstd">Zstandard</h2>
 <pre class="info">
 Extension: `.zst`, `.tzst`
-Creator: Yann Collet, Facebook, 2016
+Creator: Yann Collet, 2015; stable format at Facebook, 2016
 Software: zstd, libzstd
 Specification: <a href="https://www.rfc-editor.org/rfc/rfc8878" target="_blank" rel="noreferrer">RFC 8878</a>
 
@@ -2077,19 +2198,52 @@ Byte-order: Little-endian
                    | Field                   | Type     | Description
 black              | Signature               | 4*uint8  | `28 b5 2f fd`
 darkblue           | Frame header descriptor | 1*uint8  | Bit masks
-                                                           0xc0 = Content size field: 0 (1 if single segment), 2, 4 or 8 bytes
+                                                           0xc0 = [Content size] field: 0 (1 if single segment), 2, 4 or 8 bytes
                                                            0x20 = Single segment, no window descriptor
-                                                           0x04 = Checksum at the end
+                                                           0x10 = Unused
+                                                           0x08 = Reserved, must be 0
+                                                           0x04 = [Checksum] at the end
                                                            0x03 = Dictionary ID field: 0, 1, 2 or 4 bytes
-orange             | Content size            | 1*uint8  | Uncompressed size
-gold               | Block header            | 3*uint8  | Bit-packed, little-endian
+orange             | Content size            | 1*uint8  | Uncompressed size; +256 when the field is 2 bytes
+gold               | Block header            | 3*uint8  | Bit masks, little-endian
                                                            0x000001 = Last block
-                                                           0x000006 = Block type: raw, RLE, compressed
-                                                           0xfffff8 = Block size
-yellow           3 | Block data              |          | Stored raw here, as `hi\n`
-tomato             | Checksum                | 1*uint32 | Lower 32 bits of the XXH64 hash of the content
+                                                           0x000006 = Block type: raw, RLE, compressed, reserved
+                                                           0xfffff8 = Block size; for RLE, the number of times the 1-byte [Block data] repeats
+-                3 | Block data              |          | Raw, RLE or compressed, per the block type in [Block header] (`hi\n` stored raw in this example)
+yellow             | Checksum                | 1*uint32 | Lower 32 bits of the XXH64 hash of the uncompressed data
 </pre>
-<p>A .zst file can hold several frames back to back, like <a href="#gzip">gzip</a> members. Skippable frames, with signatures <code>50 2a 4d 18</code> to <code>5f 2a 4d 18</code>, carry metadata that decoders ignore.</p>
+<p>A .zst file can hold several frames back to back, like <a href="#gzip">gzip</a> members. Skippable frames, with signatures <code>50 2a 4d 18</code> to <code>5f 2a 4d 18</code>, carry metadata that decoders ignore. They can hold any data, including tracking data such as a UUID.</p>
+
+<h2 id="resources">Resources</h2>
+<h3>Books</h3>
+<ul>
+    <li><a href="https://www.fileformat.info/mirror/egff/index.htm" target="_blank" rel="noreferrer">Encyclopedia of Graphics File Formats</a>: James D. Murray and William vanRyper, O'Reilly, 2nd edition, 1996; online at FileFormat.Info under a Creative Commons licence from O'Reilly</li>
+    <li><a href="https://www.informit.com/store/file-system-forensic-analysis-9780321268174" target="_blank" rel="noreferrer">File System Forensic Analysis</a>: Brian Carrier, Addison-Wesley, 2005</li>
+    <li><a href="https://doi.org/10.1007/978-3-030-98467-0" target="_blank" rel="noreferrer">Mobile Forensics – The File Format Handbook</a>: Christian Hummert and Dirk Pawlaszczyk (eds.), Springer, 2022; open access</li>
+</ul>
+<h3>Websites</h3>
+<ul>
+    <li><a href="https://filesig.search.org/" target="_blank" rel="noreferrer">GCK's File Signatures Table</a>: Gary Kessler's list of signatures, maintained by SEARCH since 2025</li>
+    <li><a href="https://en.wikipedia.org/wiki/List_of_file_signatures" target="_blank" rel="noreferrer">List of file signatures</a>: Wikipedia's table of signatures with their offsets and extensions</li>
+    <li><a href="https://github.com/corkami/pics" target="_blank" rel="noreferrer">Corkami</a>: Ange Albertini's annotated posters of file formats</li>
+    <li><a href="https://fileformats.archiveteam.org/" target="_blank" rel="noreferrer">Just Solve the File Format Problem</a>: Archive Team's wiki on file formats, including obscure and historic ones, with links to sample files</li>
+    <li><a href="https://pronom.nationalarchives.gov.uk/" target="_blank" rel="noreferrer">PRONOM</a>: format registry of The National Archives (UK), with the signatures its identification tool DROID (Digital Record Object Identification) uses</li>
+    <li><a href="https://www.loc.gov/preservation/digital/formats/" target="_blank" rel="noreferrer">Sustainability of Digital Formats</a>: Library of Congress descriptions of formats, their versions and specifications</li>
+    <li><a href="https://specifications.freedesktop.org/shared-mime-info/latest/" target="_blank" rel="noreferrer">Shared MIME-info Database</a>: freedesktop.org's MIME type database, used by Linux desktops to recognise files by byte patterns at given offsets</li>
+</ul>
+<h3>Templates and parsers</h3>
+<ul>
+    <li><a href="https://formats.kaitai.io/" target="_blank" rel="noreferrer">Kaitai Struct Format Gallery</a>: field-by-field format descriptions with block diagrams and generated parsers; the <a href="https://ide.kaitai.io/" target="_blank" rel="noreferrer">Web IDE</a> shows them on your own files</li>
+    <li><a href="https://github.com/WerWolv/ImHex-Patterns" target="_blank" rel="noreferrer">ImHex Patterns</a>: format descriptions for the open-source hex editor ImHex, which colours each field in its hex view</li>
+    <li><a href="https://www.sweetscape.com/010editor/repository/templates/" target="_blank" rel="noreferrer">010 Editor Binary Templates</a>: C-like format descriptions for the commercial hex editor 010 Editor, with the same field colouring</li>
+</ul>
+<h3>Identification tools</h3>
+<ul>
+    <li><a href="https://www.darwinsys.com/file/" target="_blank" rel="noreferrer">file and libmagic</a>: the Unix command that names a file's type from its content, with a large collection of signatures in its magic files; C, open source</li>
+    <li><a href="https://mark0.net/soft-trid-e.html" target="_blank" rel="noreferrer">TrID</a>: Marco Pontello's tool that identifies files with a separate, regularly updated library of definitions; free for non-commercial use</li>
+    <li><a href="https://www.nationalarchives.gov.uk/information-management/manage-information/preserving-digital-records/droid/" target="_blank" rel="noreferrer">DROID</a>: The National Archives' tool that identifies formats and their versions with the PRONOM signatures; Java, open source</li>
+    <li><a href="https://www.itforarchivists.com/siegfried/" target="_blank" rel="noreferrer">Siegfried</a>: Richard Lehane's command-line tool with the PRONOM signatures, and optionally those of freedesktop.org, the Library of Congress and Wikidata; Go, open source</li>
+</ul>
 
                 </div>
             </main>
@@ -2135,20 +2289,36 @@ function renderLegend(el) {
             color,
             cells: titles.map((_, i) => cells[i] ?? ''),
             values: [],
-            name: (cells[0] ?? '').replace(/<[^>]+>/g, ''),
+            name: (cells[0] ?? '').replace(/<br>/g, ' ').replace(/<[^>]+>/g, ''),
             size: length !== undefined ? +length : cells.map(typeSize).find(Boolean),
         });
     }
 
+    // [Name] in a description refers to a field and shows as its chip; a name used by several
+    // rows means the closest one, and an unknown name is shown as an error
+    const refer = (text, at) => text.replace(/\[([^\]]+)\]/g, (match, name) => {
+        let best = -1;
+        fields.forEach((g, j) => {
+            if (g.name === name && (best < 0 || Math.abs(j - at) < Math.abs(best - at))) best = j;
+        });
+        return best < 0 ? `<span class="error">${match}</span>` : `<span ${fill(fields[best].color)}>${name}</span>`;
+    });
+
     const last = titles.length - 1;
-    const cell = (f, text, i) => {
+    const cell = (f, at, text, i) => {
         if (i === 0) return `<span ${fill(f.color)}>${text}</span>`;
-        if (i < last || !f.values.length) return text;
-        const list = f.values.map(([value, meaning]) => `<dt>${value}</dt><dd>${meaning}</dd>`).join('');
-        return `${text && `<div>${text}</div>`}<dl>${list}</dl>`;
+        if (i < last) return text;
+        text = refer(text, at);
+        if (!f.values.length) return text;
+        // a plain number or byte sequence is code; other values use backticks where they need it
+        const code = value => /^[\da-fx -]+$/i.test(value) ? `<code>${value}</code>` : value;
+        const list = f.values.map(([value, meaning]) => `<dt>${code(value)}</dt><dd>${refer(meaning, at)}</dd>`).join('');
+        // numbers align right; byte sequences and text values (in backticks) align left
+        const left = f.values.some(([value]) => /^[\da-f]{2}( [\da-f]{2})+$/i.test(value) || /^<code>[^<]*<\/code>$/.test(value));
+        return `${text && `<div>${text}</div>`}<dl${left ? ' class="left"' : ''}>${list}</dl>`;
     };
     const header = `<tr>${titles.map(title => `<th>${title}</th>`).join('')}</tr>`;
-    const body = fields.map(f => `<tr>${f.cells.map((text, i) => `<td>${cell(f, text, i)}</td>`).join('')}</tr>`);
+    const body = fields.map((f, at) => `<tr>${f.cells.map((text, i) => `<td>${cell(f, at, text, i)}</td>`).join('')}</tr>`);
     el.replaceWith(Object.assign(document.createElement('div'), {
         className: 'legend',
         innerHTML: `<table>${header}${body.join('')}</table>`,
@@ -2217,7 +2387,8 @@ function renderDump(el, fields) {
         for (let i = 0; i < row.length; ) {
             let j = i + 1;
             while (j < row.length && row[j].field === row[i].field) j++;
-            runs.push({ attr: fill(fields[row[i].field].color), bytes: row.slice(i, j).map(item => item.byte) });
+            const ends = `${row[i].first ? ' data-start' : ''}${row[j - 1].last ? ' data-end' : ''}`;
+            runs.push({ attr: fill(fields[row[i].field].color) + ends, bytes: row.slice(i, j).map(item => item.byte) });
             i = j;
         }
         const hexColumn = runs.map(r => `<span ${r.attr}>${r.bytes.map(hex).join(' ')}</span>`).join(' ');
@@ -2231,7 +2402,9 @@ function renderDump(el, fields) {
     const lines = [];
     let next = 0;
     regions.forEach((region, i) => {
-        if (i > 0 && region.rows.length) lines.push(gap);
+        // the variable middle is never shown: dots before the end of the file, or after
+        // the last row when the legend ends with it, as the file goes on
+        if (i > 0 && (region.rows.length || lines.length)) lines.push(gap);
         let previous = Number.isFinite(region.min) ? Math.floor(region.min / 16) - 1 : null;
         for (const r of region.rows) {
             if (previous !== null && r !== previous + 1) lines.push(gap);
@@ -2240,7 +2413,12 @@ function renderDump(el, fields) {
             for (const offset of region.offsets(r)) {
                 if (next >= bytes.length) break;
                 const span = region.spans.find(s => s.start <= offset && offset < s.end);
-                row.push({ field: span ? span.index : middle, byte: bytes[next++] });
+                row.push({
+                    field: span ? span.index : middle,
+                    byte: bytes[next++],
+                    first: !span || offset === span.start,
+                    last: !span || offset === span.end - 1,
+                });
             }
             if (row.length) lines.push(renderRow(r * 16, row));
         }
@@ -2249,9 +2427,12 @@ function renderDump(el, fields) {
     el.innerHTML = [...errors.map(e => `<span class="error">${esc(e)}</span>`), ...lines].join('\n');
 }
 
-const headings = [...document.querySelectorAll('main h2[id]')];
+const headings = [...document.querySelectorAll('main h2[id]:not(#resources)')];
 document.querySelector('nav#toc ol').innerHTML = headings.map(h => `<li><a href="#${h.id}">${esc(h.textContent)}</a></li>`).join('');
-document.querySelector('nav#toc summary').append(` (${headings.length})`);
+const count = document.createElement('span');
+count.className = 'count';
+count.textContent = headings.length;
+document.querySelector('nav#toc summary').append(' ', count);
 for (const el of document.querySelectorAll('pre.info')) {
     renderInfo(el);
 }
