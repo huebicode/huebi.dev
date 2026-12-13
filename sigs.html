@@ -1018,6 +1018,50 @@ khaki              | Codestream signature | 2*uint8  | `ff 0a`
 </pre>
 <p>Without the container, a JPEG XL file is the bare codestream and starts directly with <code>ff 0a</code>.</p>
 
+<h2 id="leveldb">LevelDB</h2>
+<pre class="info">
+Extension: `.ldb`, in older versions `.sst`
+Creator: Jeff Dean and Sanjay Ghemawat, Google, 2011
+Software: LevelDB, embedded e.g. in Chrome, Electron apps and Bitcoin Core
+Specification: <a href="https://github.com/google/leveldb/blob/main/doc/table_format.md" target="_blank" rel="noreferrer">leveldb File format</a>
+
+Byte-order: Little-endian
+</pre>
+<pre class="hexdump">
+000b056b657901010000000000007661
+6c7565000000000100000000229d8ce4
+20082d16000000000000000000000000
+00000000000000000000000000000000
+000000000000000057fb808b247547db
+</pre>
+<pre class="legend">
+                   | Field               | Type     | Description
+darkblue         1 | Shared key length   | varint32 | Bytes the key shares with the previous entry's key; 0 at a restart point
+orange           1 | Unshared key length | varint32 | Length of [Key], plus 8 for [Type] and [Sequence number]
+gold             1 | Value length        | varint32 |
+-                3 | Key                 | n*uint8  | The key without the [Shared key length] bytes it shares with the previous key
+yellow             | Type                | 1*uint8
+                                                       0 = Deletion
+                                                       1 = Value
+greenyellow        | Sequence number     | 7*uint8  | Little-endian; counts up with every write, so a key's entry with the highest number is its current one
+-                5 | Value               | n*uint8  | Empty when [Type] is 0
+lightskyblue       | Restart offsets     | 1*uint32 | One per restart point, by default every 16 entries: the position of an entry with [Shared key length] 0, from the start of the block
+plum               | Restart count       | 1*uint32 |
+thistle            | Compression type    | 1*uint8  | Of the block, [Shared key length] through [Restart count]; Snappy by default, unless it saves less than 12.5 %
+                                                       0 = None
+                                                       1 = Snappy
+                                                       2 = Zstandard
+aquamarine         | Block CRC           | 1*uint32 | CRC-32C of [Shared key length] through [Compression type], masked, so plain CRC-32C tools give a different value
+...                | Rest of the file    |          | Further data blocks, a filter block if enabled, the metaindex block that names it, then the index block: one entry per data block, with a key at or after its last key and the block's offset and size as varints. All but the filter block hold entries and [Restart offsets] like the data block, and every block ends with a [Compression type] and [Block CRC]
+mediumpurple     1 | Metaindex offset    | varint64 | From the start of the file
+lightsalmon      1 | Metaindex size      | varint64 | In bytes, without its [Compression type] and [Block CRC]
+khaki            1 | Index offset        | varint64 | From the start of the file
+pink             1 | Index size          | varint64 | In bytes, without its [Compression type] and [Block CRC]
+-               36 | Padding             |          | 0 bytes, filling [Metaindex offset] through [Padding] to 40 bytes
+black              | Signature           | 8*uint8  | `57 fb 80 8b 24 75 47 db`, the first 8 bytes of the SHA-1 hash of the string `http://code.google.com/p/leveldb/` and a line feed, stored little-endian
+</pre>
+<p>A varint stores 7 bits per byte, least significant first; a set top bit means another byte follows. A LevelDB database is a folder: <code>CURRENT</code> names the current <code>MANIFEST-</code> file, which lists the <code>.ldb</code> table files; <code>LOCK</code> is an empty file that the open database keeps locked against other processes; <code>LOG</code> and <code>LOG.old</code> are text logs of the current and previous session with timestamps, in Chrome also with the database's full path. New writes go to a <code>.log</code> file and are written to a new table file when the in-memory buffer is full; the <code>.log</code> file has no signature, only 32 KiB blocks of records that each start with a masked CRC-32C, a 2-byte length and a type byte, followed by the written keys and values, uncompressed. Table files are never changed: compaction merges them into new ones and deletes the old files. Deleting a key writes a new entry with type 0, and older entries with its value remain until compaction drops them. Chrome and Electron apps keep IndexedDB and Local Storage in LevelDB folders, e.g. <code>Local Storage/leveldb</code>.</p>
+
 <h2 id="lnk">LNK</h2>
 <pre class="info">
 Extension: `.lnk`
