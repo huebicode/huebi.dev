@@ -19,7 +19,6 @@
                 line-height: 0;
             }
 
-            /* info block, rendered from pre.info */
             .info {
                 margin-block: var(--default-font-size);
             }
@@ -32,16 +31,12 @@
                 margin-top: 0.5lh;
             }
 
-            /* hex dump, rendered from pre.hexdump */
             .hexdump {
                 font-family: ui-monospace, monospace;
                 font-size: 0.85rem;
-                /* whole pixels, so the highlights snap alike in every row and the gaps between rows
-                   match; 1px more than 1.6em gives a 2px gap */
                 line-height: calc(round(1.6em, 1px) + 1px);
                 margin-block: 1.5rem;
                 overflow-x: auto;
-                /* scroll inside instead of widening the page */
                 contain: inline-size;
             }
 
@@ -57,8 +52,6 @@
                 padding: 1px 0;
             }
 
-            /* rounded like inline code, only where a field starts and ends, so a field
-               that wraps to the next row stays square at the wrap */
             .hexdump span[data-start] {
                 border-start-start-radius: 3px;
                 border-end-start-radius: 3px;
@@ -73,8 +66,6 @@
                 color: red;
             }
 
-            /* field table, rendered from pre.legend; the wrapper scrolls
-               so the table itself can span the full width */
             .legend {
                 overflow-x: auto;
                 contain: inline-size;
@@ -104,7 +95,6 @@
                 white-space: nowrap;
             }
 
-            /* shrink the other columns to their content, the last one takes the rest */
             .legend :is(th, td):not(:last-child) {
                 width: 1%;
             }
@@ -138,13 +128,10 @@
                 font-family: ui-monospace, monospace;
             }
 
-            /* byte sequences and text start at the same character, as they can differ in length */
             .legend dl.left dt {
                 text-align: left;
             }
 
-            /* format list, filled by the script */
-            /* formats as tags that grow to fill each line, so both edges are flush */
             nav#toc ol {
                 list-style: none;
                 display: flex;
@@ -152,7 +139,6 @@
                 gap: 0.3rem;
                 font-size: 0.85rem;
             }
-            /* like justified text, the last line stays left-aligned: this filler takes its free space */
             nav#toc ol::after {
                 content: "";
                 flex: 999 0 0;
@@ -163,30 +149,24 @@
             }
             nav#toc li a {
                 flex: 1;
-                /* navigation, not a link to read: same color visited or not */
                 color: inherit;
                 text-align: center;
                 text-decoration: none;
                 padding: 0.15em 0.4em;
                 border-radius: 3px;
-                /* outlined, inset so it takes no room */
                 box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 10%, transparent);
             }
-            /* hovered, and the section being read (set by the script): tinted like inline code */
             nav#toc li a:is(:hover, [aria-current]) {
                 box-shadow: none;
                 background: color-mix(in srgb, var(--fg) 7%, transparent);
                 color: var(--fg);
             }
-            /* the title sits outside the content, so the first section heading
-               is a first child; keep its usual space above */
             .content-wrapper>h2:first-child {
                 margin-top: 2.5em;
             }
 
             nav#toc {
                 margin-top: var(--default-font-size);
-                /* dimmed, so the list doesn't compete with the content */
                 color: color-mix(in srgb, var(--fg) 60%, transparent);
             }
 
@@ -195,7 +175,6 @@
                 font-weight: bold;
                 margin-bottom: 0.5rem;
             }
-            /* number of formats, dimmed further instead of set in parentheses */
             nav#toc summary .count {
                 font-size: 0.85rem;
                 font-weight: normal;
@@ -204,7 +183,6 @@
             nav#toc>details>ol {
                 margin-bottom: 1.5rem;
             }
-            /* link to the resources section, set like the summary above it */
             nav#toc .resources {
                 font-weight: bold;
                 margin-bottom: 2rem;
@@ -216,7 +194,6 @@
             nav#toc .resources a:is(:hover, [aria-current]) {
                 color: var(--fg);
             }
-            /* list on the right; from 1100px, as the content is 80ch wide */
             @media (min-width: 1100px) {
                 main {
                     display: grid;
@@ -224,8 +201,6 @@
                     column-gap: clamp(4rem, 6vw, 8rem);
                     align-items: start;
                 }
-                /* title and content on the left, the list next to both; on narrow
-                   screens the source order puts the list between title and content */
                 nav#toc {
                     grid-column: 2;
                     grid-row: 1 / span 2;
@@ -2338,8 +2313,6 @@ function renderLegend(el) {
         });
     }
 
-    // [Name] in a description refers to a field and shows as its chip; a name used by several
-    // rows means the closest one, and an unknown name is shown as an error
     const refer = (text, at) => text.replace(/\[([^\]]+)\]/g, (match, name) => {
         let best = -1;
         fields.forEach((g, j) => {
@@ -2354,10 +2327,8 @@ function renderLegend(el) {
         if (i < last) return text;
         text = refer(text, at);
         if (!f.values.length) return text;
-        // a plain number or byte sequence is code; other values use backticks where they need it
         const code = value => /^[\da-fx -]+$/i.test(value) ? `<code>${value}</code>` : value;
         const list = f.values.map(([value, meaning]) => `<dt>${code(value)}</dt><dd>${refer(meaning, at)}</dd>`).join('');
-        // numbers align right; byte sequences and text values (in backticks) align left
         const left = f.values.some(([value]) => /^[\da-f]{2}( [\da-f]{2})+$/i.test(value) || /^<code>[^<]*<\/code>$/.test(value));
         return `${text && `<div>${text}</div>`}<dl${left ? ' class="left"' : ''}>${list}</dl>`;
     };
@@ -2446,8 +2417,6 @@ function renderDump(el, fields) {
     const lines = [];
     let next = 0;
     regions.forEach((region, i) => {
-        // the variable middle is never shown: dots before the end of the file, or after
-        // the last row when the legend ends with it, as the file goes on
         if (i > 0 && (region.rows.length || lines.length)) lines.push(gap);
         let previous = Number.isFinite(region.min) ? Math.floor(region.min / 16) - 1 : null;
         for (const r of region.rows) {

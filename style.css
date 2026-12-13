@@ -15,16 +15,13 @@
     --bg: var(--light-color);
 
     --default-font-size: 1rem;
-    /* section headings, also the site name and the theme switch */
     --h2-font-size: 1.375rem;
-    /* the home page sets 60ch */
     --content-width: 80ch;
     --default-border-radius: 4px;
 
     --spacing-large: 5rem;
     --spacing-double: calc(var(--default-font-size) * 2);
 
-    /* the site name row, which stays at the top of the window while scrolling */
     --header-height: 4rem;
     --header-padding: calc((var(--header-height) - var(--h2-font-size)) / 2);
 }
@@ -65,7 +62,6 @@ h4 {
     margin-top: 2.5em;
     margin-bottom: 0.5em;
     line-height: 1.25;
-    /* breathing room above headings reached through #anchor links, below the header */
     scroll-margin-top: calc(var(--header-height) + 1.5rem);
 }
 
@@ -73,17 +69,14 @@ h4 {
     margin-top: 0;
 }
 
-/* page title */
 main h1 {
     font-size: 2rem;
 }
 
-/* sections */
 h2 {
     font-size: var(--h2-font-size);
 }
 
-/* subsections */
 h3 {
     font-size: 1.125rem;
 }
@@ -92,7 +85,6 @@ footer h2 {
     font-size: var(--default-font-size);
 }
 
-/* the date after a work's title, kept out of the link */
 footer .year {
     margin-left: 0.25em;
     font-size: 0.875em;
@@ -104,7 +96,6 @@ img {
     display: block;
     max-width: 100%;
     margin-block: var(--default-font-size);
-    /* margin-inline: auto; */
     border: 1px solid rgba(0, 0, 0, 0.4);
     border-radius: 4px;
 }
@@ -113,7 +104,6 @@ p {
     margin-block: var(--default-font-size);
     overflow-wrap: break-word;
     hyphens: auto;
-    /* only hyphenate words of 7+ letters, leaving at least 3 on each side */
     hyphenate-limit-chars: 7 3 3;
 }
 
@@ -148,7 +138,6 @@ ul {
         margin-block: var(--spacing-large);
     }
 
-    /* the header's padding is part of the space above main */
     & #logo + main {
         margin-top: calc(var(--spacing-large) - var(--header-padding));
     }
@@ -160,28 +149,22 @@ ul {
 
 #logo {
     display: flex;
-    /* baseline, so the theme dot can sit on the name's baseline */
     align-items: baseline;
-    /* stays at the top while scrolling; the padding keeps the name where it was */
     position: sticky;
     top: 0;
     z-index: 1;
     height: var(--header-height);
     padding-top: var(--header-padding);
     margin-top: calc(var(--spacing-large) - var(--header-padding));
-    /* the background spans the whole window width, hiding the content scrolled under it */
     background-color: var(--bg);
     box-shadow: 0 0 0 100vmax var(--bg);
     clip-path: inset(0 -100vmax);
 
-    /* flex drops the line-box strut, which left descender space below the name;
-       the name is then a flex item and would inherit the link's underline */
     & > a {
         display: flex;
         text-decoration: none;
     }
 
-    /* an h1 on the home page, a span on the other pages */
     & .site-name {
         display: inline-block;
         font-weight: bold;
@@ -189,7 +172,6 @@ ul {
         line-height: 1;
         color: var(--fg);
 
-        /* no dot before the domain ending, it is dimmed instead */
         & > span {
             color: color-mix(in srgb, var(--fg) 45%, transparent);
         }
@@ -197,7 +179,6 @@ ul {
 }
 
 button#theme-switch {
-    /* the site name's font, so the button's line matches the name's */
     font: inherit;
     font-weight: bold;
     font-size: var(--h2-font-size);
@@ -206,18 +187,12 @@ button#theme-switch {
     background-color: var(--bg);
     border-radius: var(--default-border-radius);
     border: 0;
-    /* a touch target well over 24px around the small dot; the margins take the
-       padding back, so the header row keeps its height; the dot stands a full em
-       after the name, so it doesn't read as a period */
     padding: 10px;
     margin-block: -10px;
     margin-left: calc(1em - 10px);
     margin-right: -10px;
     cursor: pointer;
 
-    /* a dot in the text color: dark in the light theme, bright in the dark one;
-       on the baseline and as tall as the name's x-height, rounded to whole pixels
-       so it covers the same pixel rows as the letters in any font */
     &::before {
         content: "";
         display: inline-block;
@@ -230,7 +205,6 @@ button#theme-switch {
         background-color: currentColor;
     }
 
-    /* on hover a ring: the background color, outlined in the text color */
     @media (hover: hover) {
         &:hover::before {
             background-color: var(--bg);
@@ -251,7 +225,6 @@ button#theme-switch {
 
 code:not(pre code) {
     font-family: ui-monospace, monospace;
-    /* a light tint, so short snippets stand out from the prose */
     padding: 0 0.25em;
     border-radius: 3px;
     background-color: color-mix(in srgb, var(--fg) 7%, transparent);
@@ -259,7 +232,6 @@ code:not(pre code) {
 
 @media (min-width: 800px) {
 
-    /* center visually vertical for small content */
     body::before {
         content: '';
         flex-grow: 1;

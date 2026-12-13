@@ -43,10 +43,8 @@
                 padding-left: 1.5rem;
             }
 
-            /* the number is part of the link, so the current-entry bar spans both */
             nav#toc a::before {
                 counter-increment: item;
-                /* inline-block: the hover underline stays on the text */
                 display: inline-block;
                 white-space: pre;
             }
@@ -59,30 +57,23 @@
                 content: counters(item, ".") " ";
             }
 
-            /* the title sits outside the content, so the first section heading
-               is a first child; keep its usual space above */
             .content-wrapper>h2:first-child {
                 margin-top: 2.5em;
             }
 
             nav#toc {
                 margin-top: var(--default-font-size);
-                /* dimmed, so the list doesn't compete with the content */
                 color: color-mix(in srgb, var(--fg) 60%, transparent);
             }
 
-            /* navigation, not links to read: text color visited or not, underline on hover */
             nav#toc a {
                 color: inherit;
                 text-decoration: none;
                 display: block;
                 position: relative;
-                /* room for the bar on every entry, so marking one doesn't move its text */
                 padding-left: 0.8rem;
             }
 
-            /* the section being read, set by the script; inset from the line box,
-               whose half-leading would put the bar above the text */
             nav#toc a[aria-current]::after {
                 content: "";
                 position: absolute;
@@ -93,9 +84,6 @@
                 background: currentColor;
             }
 
-            /* where supported, the link is trimmed to the capitals of its first line and the
-               baseline of its last, and the padding puts the trimmed space back: the bar then
-               spans exactly the text, in any font */
             @supports (text-box: trim-both cap alphabetic) {
                 nav#toc a {
                     text-box: trim-both cap alphabetic;
@@ -127,7 +115,6 @@
                 margin-bottom: 2rem;
             }
 
-            /* TOC on the right; from 1100px, as the content is 80ch wide */
             @media (min-width: 1100px) {
                 main {
                     display: grid;
@@ -136,8 +123,6 @@
                     align-items: start;
                 }
 
-                /* title and content on the left, the TOC next to both; on narrow
-                   screens the source order puts the TOC between title and content */
                 nav#toc {
                     grid-column: 2;
                     grid-row: 1 / span 2;
