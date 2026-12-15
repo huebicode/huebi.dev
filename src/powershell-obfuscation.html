@@ -1,20 +1,8 @@
-<!DOCTYPE html>
-<html lang="en">
-
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>huebi.dev - PowerShell Obfuscation</title>
-        <meta name="description" content="An overview of PowerShell obfuscation techniques used by attackers to hide malicious code, and how to detect and analyze them.">
-        <link rel="icon" href="favicon.svg" type="image/svg+xml">
-        <link rel="stylesheet" href="style.css">
-        <script src="script.js" defer></script>
-        <script src="/assets/js/simple-syntax-highlighter.js" defer></script>
-        <script>
-            const savedTheme = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-            document.documentElement.setAttribute('data-theme', savedTheme);
-        </script>
-        <style>
+---
+title: PowerShell Obfuscation
+description: "An overview of PowerShell obfuscation techniques used by attackers to hide malicious code, and how to detect and analyze them."
+---
+{% css %}
             main {
                 counter-reset: section;
             }
@@ -63,7 +51,7 @@
 
             nav#toc {
                 margin-top: var(--default-font-size);
-                color: color-mix(in srgb, var(--fg) 60%, transparent);
+                color: rgba(var(--fg-rgb), 0.6);
             }
 
             nav#toc a {
@@ -129,6 +117,7 @@
                     margin-top: 0;
                     position: sticky;
                     top: calc(var(--header-height) + 1rem);
+                    max-height: calc(100vh - var(--header-height) - 2rem);
                     max-height: calc(100dvh - var(--header-height) - 2rem);
                     overflow-y: auto;
                 }
@@ -144,25 +133,7 @@
                 }
 
             }
-        </style>
-        <noscript>
-            <style>
-                button#theme-switch {
-                    display: none;
-                }
-            </style>
-        </noscript>
-    </head>
-
-    <body>
-        <div id="wrapper">
-            <header id="logo">
-                <a href="/" aria-label="huebi.dev">
-                    <span class="site-name">huebi<span>dev</span></span>
-                </a>
-                <button id="theme-switch" aria-label="Toggle theme"></button>
-            </header>
-
+{% endcss %}
             <main>
                 <div class="title">
                     <h1>PowerShell Obfuscation</h1>
@@ -696,7 +667,3 @@ Suspicious PowerShell Keywords obfuscated.ps1
                     <p><a href="https://github.com/R3MRUM/PSDecode" target="_blank" rel="noreferrer">PSDecode</a> is a helpful PowerShell module for manually analyzing obfuscated PowerShell code. It can recognize and reverse typical obfuscation techniques – such as Base64 or string obfuscation – so the analyzed code can become much more readable for further analysis.</p>
                 </div>
             </main>
-        </div>
-    </body>
-
-</html>

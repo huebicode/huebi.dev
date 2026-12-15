@@ -1,70 +1,13 @@
-<!DOCTYPE html>
-<html lang="en">
-
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>huebi.dev - Alexander Hübert</title>
-        <meta name="description" content="Alexander Hübert is an Independent Developer and Digital Forensics Analyst who loves the open web and builds on Linux, primarily using Rust.">
-        <link rel="icon" href="favicon.svg" type="image/svg+xml">
-        <link rel="stylesheet" href="style.css">
-        <script src="script.js" defer></script>
-        <script>
-            const savedTheme = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-            document.documentElement.setAttribute('data-theme', savedTheme);
-        </script>
-        <style>
+---
+title: Alexander Hübert
+description: "Alexander Hübert is an Independent Developer and Digital Forensics Analyst who loves the open web and builds on Linux, primarily using Rust."
+home: true
+---
+{% css %}
             :root {
                 --content-width: 60ch;
             }
-        </style>
-        <noscript>
-            <style>
-                button#theme-switch {
-                    display: none;
-                }
-            </style>
-        </noscript>
-    </head>
-
-    <body>
-        <aside id="ukraine-banner">
-            <p><b id="warDays"></b>
-                <script>
-                    (function () {
-                        const invasionDate = new Date('2022-02-24');
-                        const today = new Date();
-                        let years = today.getUTCFullYear() - invasionDate.getUTCFullYear();
-                        const anniversary = new Date(invasionDate);
-                        anniversary.setUTCFullYear(today.getUTCFullYear());
-                        if (today < anniversary) {
-                            years--;
-                            anniversary.setUTCFullYear(today.getUTCFullYear() - 1);
-                        }
-                        const diffTime = today - anniversary;
-                        const days = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-
-                        let text = '';
-                        if (years > 0) text += `${years} year${years === 1 ? '' : 's'}`;
-                        if (days > 0) {
-                            if (text) text += ' and ';
-                            text += `${days} day${days === 1 ? '' : 's'}`;
-                        }
-                        document.getElementById('warDays').innerHTML = `<b>${text} of war!</b> `;
-                    })();
-                </script>
-                I stand with Ukraine and the truth that Russia is an invader—please <a href="https://u24.gov.ua/" target="_blank" rel="noreferrer">support the people of Ukraine</a>
-            </p>
-        </aside>
-
-        <div id="wrapper">
-            <header id="logo">
-                <a href="/">
-                    <h1 class="site-name" aria-label="huebi.dev">huebi<span>dev</span></h1>
-                </a>
-                <button id="theme-switch" aria-label="Toggle theme"></button>
-            </header>
-
+{% endcss %}
             <main class="content-wrapper">
                 <p>Hi, I’m <b>Alexander Hübert</b></p>
                 <p>Independent <b>Developer & Digital Forensics Analyst</b> from Germany who loves the open web, file formats, and building on Linux, primarily using Rust.</p>
@@ -84,7 +27,3 @@
                     <li>Bachelor’s Thesis:&nbsp; <a href="https://www.grin.com/document/262713" target="_blank" rel="noreferrer">Cybercrime: Eine Gefährdung der Sicherheit im Informationszeitalter?</a> <span class="year">2013</span></li>
                 </ul>
             </footer>
-        </div>
-    </body>
-
-</html>

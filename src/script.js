@@ -54,7 +54,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const markCurrent = () => {
         const left = document.documentElement.scrollHeight - innerHeight - scrollY;
         const line = innerHeight / 4 + Math.max(0, innerHeight * 3 / 4 - left);
-        const index = jumped >= 0 ? jumped : headings.findLastIndex(h => h.getBoundingClientRect().top <= line);
+        let index = jumped;
+        if (index < 0) {
+            index = headings.length - 1;
+            while (index >= 0 && headings[index].getBoundingClientRect().top > line) index--;
+        }
         const link = links[index] ?? null;
         if (link === active) return;
         active?.removeAttribute('aria-current');

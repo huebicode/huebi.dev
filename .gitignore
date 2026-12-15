@@ -1,2 +1,4 @@
 .DS_Store
 TODO.md
+node_modules/
+_site/

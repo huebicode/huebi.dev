@@ -1,19 +1,8 @@
-<!DOCTYPE html>
-<html lang="en">
-
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>huebi.dev - File Signatures</title>
-        <meta name="description" content="File signatures of common file formats.">
-        <link rel="icon" href="favicon.svg" type="image/svg+xml">
-        <link rel="stylesheet" href="style.css">
-        <script src="script.js" defer></script>
-        <script>
-            const savedTheme = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-            document.documentElement.setAttribute('data-theme', savedTheme);
-        </script>
-        <style>
+---
+title: File Signatures
+description: "File signatures of common file formats."
+---
+{% css %}
             code,
             sup {
                 line-height: 0;
@@ -28,12 +17,14 @@
             }
 
             .info div+div {
+                margin-top: 0.75em;
                 margin-top: 0.5lh;
             }
 
             .hexdump {
                 font-family: ui-monospace, monospace;
                 font-size: 0.85rem;
+                line-height: calc(1.6em + 1px);
                 line-height: calc(round(1.6em, 1px) + 1px);
                 margin-block: 1.5rem;
                 overflow-x: auto;
@@ -43,12 +34,13 @@
             .hexdump .bytes>span,
             .hexdump .ascii>span {
                 display: inline-block;
+                line-height: calc(1.6em - 1px);
                 line-height: calc(1lh - round(0.125rem, 1px));
             }
 
             .hexdump .bytes>span {
                 background: var(--c);
-                color: var(--chip-fg, lch(from var(--c) calc((50 - l) * infinity) 0 0));
+                color: var(--chip-fg);
                 padding-inline: 0.25ch;
                 margin-inline: -0.25ch;
             }
@@ -58,13 +50,13 @@
             }
 
             .hexdump span[data-start] {
-                border-start-start-radius: 3px;
-                border-end-start-radius: 3px;
+                border-top-left-radius: 3px;
+                border-bottom-left-radius: 3px;
             }
 
             .hexdump span[data-end] {
-                border-start-end-radius: 3px;
-                border-end-end-radius: 3px;
+                border-top-right-radius: 3px;
+                border-bottom-right-radius: 3px;
             }
 
             .hexdump .error {
@@ -78,6 +70,14 @@
                 margin-block: 1.5rem var(--default-font-size);
             }
 
+            @supports not (contain: inline-size) {
+                .hexdump,
+                .legend {
+                    width: 0;
+                    min-width: 100%;
+                }
+            }
+
             .legend table {
                 width: 100%;
                 border-collapse: collapse;
@@ -85,14 +85,14 @@
 
             .legend th,
             .legend td {
-                border: 1px solid color-mix(in srgb, var(--fg) 25%, transparent);
+                border: 1px solid rgba(var(--fg-rgb), 0.25);
                 padding: 0.25em 0.6em;
                 text-align: left;
                 vertical-align: baseline;
             }
 
             .legend th {
-                background-color: color-mix(in srgb, var(--fg) 6%, transparent);
+                background-color: rgba(var(--fg-rgb), 0.06);
             }
 
             .legend th,
@@ -106,9 +106,10 @@
 
             .legend span {
                 background: var(--c);
-                color: var(--chip-fg, lch(from var(--c) calc((50 - l) * infinity) 0 0));
+                color: var(--chip-fg);
                 padding: 1px 0.3em;
                 border-radius: 3px;
+                -webkit-box-decoration-break: clone;
                 box-decoration-break: clone;
             }
 
@@ -159,11 +160,11 @@
                 text-decoration: none;
                 padding: 0.15em 0.4em;
                 border-radius: 3px;
-                box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 10%, transparent);
+                box-shadow: inset 0 0 0 1px rgba(var(--fg-rgb), 0.1);
             }
             nav#toc li a:is(:hover, [aria-current]) {
                 box-shadow: none;
-                background: color-mix(in srgb, var(--fg) 7%, transparent);
+                background: rgba(var(--fg-rgb), 0.07);
                 color: var(--fg);
             }
             .content-wrapper>h2:first-child {
@@ -172,7 +173,7 @@
 
             nav#toc {
                 margin-top: var(--default-font-size);
-                color: color-mix(in srgb, var(--fg) 60%, transparent);
+                color: rgba(var(--fg-rgb), 0.6);
             }
 
             nav#toc summary {
@@ -183,7 +184,7 @@
             nav#toc summary .count {
                 font-size: 0.85rem;
                 font-weight: normal;
-                color: color-mix(in srgb, var(--fg) 45%, transparent);
+                color: rgba(var(--fg-rgb), 0.45);
             }
             nav#toc>details>ol {
                 margin-bottom: 1.5rem;
@@ -212,6 +213,7 @@
                     margin-top: 0;
                     position: sticky;
                     top: calc(var(--header-height) + 1rem);
+                    max-height: calc(100vh - var(--header-height) - 2rem);
                     max-height: calc(100dvh - var(--header-height) - 2rem);
                     overflow-y: auto;
                 }
@@ -226,28 +228,10 @@
             }
             .dim {
                 --c: transparent;
-                --chip-fg: color-mix(in srgb, var(--fg) 45%, transparent);
-                color: color-mix(in srgb, var(--fg) 45%, transparent);
+                --chip-fg: rgba(var(--fg-rgb), 0.45);
+                color: rgba(var(--fg-rgb), 0.45);
             }
-        </style>
-        <noscript>
-            <style>
-                button#theme-switch {
-                    display: none;
-                }
-            </style>
-        </noscript>
-    </head>
-
-    <body>
-        <div id="wrapper">
-            <header id="logo">
-                <a href="/" aria-label="huebi.dev">
-                    <span class="site-name">huebi<span>dev</span></span>
-                </a>
-                <button id="theme-switch" aria-label="Toggle theme"></button>
-            </header>
-
+{% endcss %}
             <main>
                 <div class="title">
                     <h1>File Signatures</h1>
@@ -2271,198 +2255,3 @@ yellow             | Checksum                | 1*uint32 | Lower 32 bits of the X
 
                 </div>
             </main>
-        </div>
-
-<script type="module">
-const fill = color => color === '-' || color === '...' ? 'class="dim"' : `style="--c: ${color}"`;
-const hex = b => b.toString(16).padStart(2, '0');
-const chr = b => b >= 0x20 && b < 0x7f ? String.fromCharCode(b) : '.';
-const esc = s => s.replace(/[&<>]/g, c => `&#${c.charCodeAt(0)};`);
-const format = text => text.trim().replace(/`([^`]+)`/g, '<code>$1</code>');
-
-function typeSize(text) {
-    const m = text.match(/^(?<count>\d+)\*(?:char|u?int(?<bits>8|16|32|64)|float(?<fbits>32|64))$/);
-    return m && m.groups.count * (m.groups.bits ?? m.groups.fbits ?? 8) / 8;
-}
-
-function renderInfo(el) {
-    const groups = el.innerHTML.trim().split(/\n\s*\n/);
-    const html = groups.map(group => {
-        const rows = group.split('\n').filter(line => line.trim()).map(line => `<p>${format(line)}</p>`);
-        return `<div>${rows.join('')}</div>`;
-    });
-    el.replaceWith(Object.assign(document.createElement('div'), {
-        className: 'info',
-        innerHTML: html.join(''),
-    }));
-}
-
-function renderLegend(el) {
-    const [head, ...lines] = el.innerHTML.split('\n').filter(line => line.trim());
-    const titles = head.split('|').slice(1).map(format);
-    const fields = [];
-    for (const line of lines) {
-        if (!line.includes('|')) {
-            const text = format(line);
-            fields.at(-1)?.values.push(text.match(/^(.*?)\s+=\s+(.*)$/)?.slice(1) ?? ['', text]);
-            continue;
-        }
-        const [meta, ...cells] = line.split('|').map(format);
-        const [color, length] = meta.split(/\s+/);
-        fields.push({
-            color,
-            cells: titles.map((_, i) => cells[i] ?? ''),
-            values: [],
-            name: (cells[0] ?? '').replace(/<br>/g, ' ').replace(/<[^>]+>/g, ''),
-            size: length !== undefined ? +length : cells.map(typeSize).find(Boolean),
-        });
-    }
-
-    const refer = (text, at) => text.replace(/\[([^\]]+)\]/g, (match, name) => {
-        let best = -1;
-        fields.forEach((g, j) => {
-            if (g.name === name && (best < 0 || Math.abs(j - at) < Math.abs(best - at))) best = j;
-        });
-        return best < 0 ? `<span class="error">${match}</span>` : `<span ${fill(fields[best].color)}>${name}</span>`;
-    });
-
-    const last = titles.length - 1;
-    const cell = (f, at, text, i) => {
-        if (i === 0) return `<span ${fill(f.color)}>${text}</span>`;
-        if (i < last) return text;
-        text = refer(text, at);
-        if (!f.values.length) return text;
-        const code = value => /^[\da-fx -]+$/i.test(value) ? `<code>${value}</code>` : value;
-        const list = f.values.map(([value, meaning]) => `<dt>${code(value)}</dt><dd>${refer(meaning, at)}</dd>`).join('');
-        const left = f.values.some(([value]) => /^[\da-f]{2}( [\da-f]{2})+$/i.test(value) || /^<code>[^<]*<\/code>$/.test(value));
-        return `${text && `<div>${text}</div>`}<dl${left ? ' class="left"' : ''}>${list}</dl>`;
-    };
-    const header = `<tr>${titles.map(title => `<th>${title}</th>`).join('')}</tr>`;
-    const body = fields.map((f, at) => `<tr>${f.cells.map((text, i) => `<td>${cell(f, at, text, i)}</td>`).join('')}</tr>`);
-    el.replaceWith(Object.assign(document.createElement('div'), {
-        className: 'legend',
-        innerHTML: `<table>${header}${body.join('')}</table>`,
-    }));
-    return fields;
-}
-
-function renderDump(el, fields) {
-    const errors = [];
-    let bytes = null;
-    const digits = el.textContent.replace(/\s+/g, '');
-    if (/^(?:[\da-f]{2})*$/i.test(digits)) {
-        bytes = Uint8Array.from(digits.match(/../g) ?? [], pair => parseInt(pair, 16));
-    } else {
-        errors.push('the dump is not valid hex (a non-hex character, or an odd number of digits)');
-    }
-    if (!fields) errors.push('no legend directly after this dump');
-    fields ??= [];
-    if (!fields.length && bytes) fields = [{ color: '-', size: bytes.length }];
-
-    const middles = fields.flatMap((f, index) => f.color === '...' && f.size === undefined ? [index] : []);
-    if (middles.length > 1) errors.push('only one "..." without a length is allowed, it marks the variable middle');
-    for (const f of fields) {
-        if (f.size === undefined && f.color !== '...') errors.push(`"${f.name}" has no fixed size, add its length after the color`);
-    }
-    const middle = middles[0] ?? -1;
-
-    const layout = (indexes, start) => indexes.map(index => {
-        const span = { index, start, end: start + (fields[index].size ?? 0), skipped: fields[index].color === '...' };
-        start = span.end;
-        return span;
-    });
-    const all = fields.map((_, index) => index);
-    let regions;
-    if (middle < 0) {
-        const spans = layout(all, 0);
-        regions = [{ spans, min: 0, max: spans.at(-1)?.end ?? 0 }];
-    } else {
-        const tail = all.slice(middle + 1);
-        const tailSize = tail.reduce((n, index) => n + (fields[index].size ?? 0), 0);
-        regions = [
-            { spans: layout(all.slice(0, middle), 0), min: 0, max: Infinity },
-            { spans: layout(tail, -tailSize), min: -Infinity, max: 0 },
-        ];
-    }
-    for (const region of regions) {
-        const visible = new Set();
-        for (const s of region.spans) {
-            if (s.skipped || s.start === s.end) continue;
-            for (let r = Math.floor(s.start / 16); r <= Math.floor((s.end - 1) / 16); r++) visible.add(r);
-        }
-        region.rows = [...visible].sort((a, b) => a - b);
-        region.offsets = r => {
-            const offsets = [];
-            for (let o = Math.max(r * 16, region.min); o < Math.min(r * 16 + 16, region.max); o++) offsets.push(o);
-            return offsets;
-        };
-    }
-    const shown = regions.reduce((n, region) => n + region.rows.reduce((m, r) => m + region.offsets(r).length, 0), 0);
-    if (bytes && shown !== bytes.length) {
-        errors.push(`the visible rows hold ${shown} bytes, the dump has ${bytes.length}`);
-    }
-    bytes ??= new Uint8Array();
-
-    const renderRow = (base, row) => {
-        const runs = [];
-        for (let i = 0; i < row.length; ) {
-            let j = i + 1;
-            while (j < row.length && row[j].field === row[i].field) j++;
-            const ends = `${row[i].first ? ' data-start' : ''}${row[j - 1].last ? ' data-end' : ''}`;
-            runs.push({ attr: fill(fields[row[i].field].color) + ends, bytes: row.slice(i, j).map(item => item.byte) });
-            i = j;
-        }
-        const hexColumn = runs.map(r => `<span ${r.attr}>${r.bytes.map(hex).join(' ')}</span>`).join(' ');
-        const textColumn = runs.map(r => `<span ${r.attr}>${esc(r.bytes.map(chr).join(''))}</span>`).join('');
-        const padding = '   '.repeat(16 - row.length);
-        const label = base < 0 ? '-' + hex(-base).padStart(7, '0') : hex(base).padStart(8, '0');
-        return `${label}   <span class="bytes">${hexColumn}</span>${padding}   <span class="ascii">${textColumn}</span>`;
-    };
-
-    const gap = '........';
-    const lines = [];
-    let next = 0;
-    regions.forEach((region, i) => {
-        if (i > 0 && (region.rows.length || lines.length)) lines.push(gap);
-        let previous = Number.isFinite(region.min) ? Math.floor(region.min / 16) - 1 : null;
-        for (const r of region.rows) {
-            if (previous !== null && r !== previous + 1) lines.push(gap);
-            previous = r;
-            const row = [];
-            for (const offset of region.offsets(r)) {
-                if (next >= bytes.length) break;
-                const span = region.spans.find(s => s.start <= offset && offset < s.end);
-                row.push({
-                    field: span ? span.index : middle,
-                    byte: bytes[next++],
-                    first: !span || offset === span.start,
-                    last: !span || offset === span.end - 1,
-                });
-            }
-            if (row.length) lines.push(renderRow(r * 16, row));
-        }
-        if (Number.isFinite(region.max) && previous !== null && previous < Math.ceil(region.max / 16) - 1) lines.push(gap);
-    });
-    el.innerHTML = [...errors.map(e => `<span class="error">${esc(e)}</span>`), ...lines].join('\n');
-}
-
-const headings = [...document.querySelectorAll('main h2[id]:not(#resources)')];
-document.querySelector('nav#toc ol').innerHTML = headings.map(h => `<li><a href="#${h.id}">${esc(h.textContent)}</a></li>`).join('');
-const count = document.createElement('span');
-count.className = 'count';
-count.textContent = headings.length;
-document.querySelector('nav#toc summary').append(' ', count);
-for (const el of document.querySelectorAll('pre.info')) {
-    renderInfo(el);
-}
-for (const el of document.querySelectorAll('pre.hexdump')) {
-    const legend = el.nextElementSibling;
-    renderDump(el, legend?.matches('pre.legend') ? renderLegend(legend) : null);
-}
-for (const el of document.querySelectorAll('pre.legend')) {
-    renderLegend(el);
-}
-</script>
-    </body>
-
-</html>
