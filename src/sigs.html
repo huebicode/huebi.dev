@@ -49,14 +49,19 @@ description: "File signatures of common file formats."
                 box-shadow: inset 0 0 0 1px var(--c);
             }
 
-            .hexdump span[data-start] {
-                border-top-left-radius: 3px;
-                border-bottom-left-radius: 3px;
+            .hexdump .bytes>span,
+            .hexdump .ascii>span {
+                border-radius: 3px;
             }
 
-            .hexdump span[data-end] {
-                border-top-right-radius: 3px;
-                border-bottom-right-radius: 3px;
+            .hexdump .wrap-l {
+                border-top-left-radius: 0;
+                border-bottom-left-radius: 0;
+            }
+
+            .hexdump .wrap-r {
+                border-top-right-radius: 0;
+                border-bottom-right-radius: 0;
             }
 
             .hexdump .error {

@@ -625,10 +625,10 @@ powershell -ec (Get-Content '.\RegularFile.txt' -Stream 'hidden')
                     <p>The output shows the recognized obfuscated scripts and their hash values.</p>
 
                     <pre class="code">...
-<span style="color: #7ea">[34 of 46] NOT OBFUSCATED ::</span> (34496E64527BF40DEAD53CF193D97E55F3...)
-<span style="color: #7ea">[35 of 46] NOT OBFUSCATED ::</span> (B5CA27664A1E634B4E551F638FF3A4ACD9...)
-<span style="color: #f69">[36 of 46] OBFUSCATED ::</span> (FF19200070919B612CAFDDBC1F03541FAE...)
-<span style="color: #f69">[37 of 46] OBFUSCATED ::</span> (25E323F9DA18AC845E1C436538C74A2D82...)
+<span class="green">[34 of 46] NOT OBFUSCATED ::</span> (34496E64527BF40DEAD53CF193D97E55F3...)
+<span class="green">[35 of 46] NOT OBFUSCATED ::</span> (B5CA27664A1E634B4E551F638FF3A4ACD9...)
+<span class="pink">[36 of 46] OBFUSCATED ::</span> (FF19200070919B612CAFDDBC1F03541FAE...)
+<span class="pink">[37 of 46] OBFUSCATED ::</span> (25E323F9DA18AC845E1C436538C74A2D82...)
 ...
 </pre>
 
@@ -641,11 +641,11 @@ powershell -ec (Get-Content '.\RegularFile.txt' -Stream 'hidden')
                     <h3 id="chainsaw-hayabusa">Chainsaw, Hayabusa</h3>
                     <p><a href="https://github.com/WithSecureLabs/chainsaw" target="_blank" rel="noreferrer">Chainsaw</a> and <a href="https://github.com/Yamato-Security/hayabusa" target="_blank" rel="noreferrer">Hayabusa</a> are both CLI applications that work with Sigma rules to scan one or more Eventlogs. The applications can be executed with the following commands to scan for suspicious PowerShell code:</p>
 
-                    <pre class="code"><span style="color: #6bf">chainsaw-2.5.0.exe</span> hunt <span style="color: #f69">".\Microsoft-Windows-PowerShell%4Operational.evtx"</span> -s sigma/ --mapping mappings/sigma-event-logs-all.yml</pre>
+                    <pre class="code"><span class="blue">chainsaw-2.5.0.exe</span> hunt <span class="pink">".\Microsoft-Windows-PowerShell%4Operational.evtx"</span> -s sigma/ --mapping mappings/sigma-event-logs-all.yml</pre>
 
                     <br>
 
-                    <pre class="code"><span style="color: #6bf">hayabusa-2.2.2.exe</span> csv-timeline -f <span style="color: #f69">".\Microsoft-Windows-PowerShell%4Operational.evtx"</span></pre>
+                    <pre class="code"><span class="blue">hayabusa-2.2.2.exe</span> csv-timeline -f <span class="pink">".\Microsoft-Windows-PowerShell%4Operational.evtx"</span></pre>
 
                     <p>Besides obfuscation rules, there are several other rules for suspicious PowerShell code:</p>
 

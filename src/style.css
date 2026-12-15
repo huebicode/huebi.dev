@@ -237,6 +237,22 @@ button#theme-switch::before {
     word-break: break-all;
 }
 
+.code .blue {
+    color: #6bf;
+}
+
+.code .green {
+    color: #7ea;
+}
+
+.code .pink {
+    color: #f69;
+}
+
+.code .grey {
+    color: #999;
+}
+
 :not(pre) > code {
     font-family: ui-monospace, monospace;
     padding: 0 0.25em;
