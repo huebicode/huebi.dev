@@ -4,6 +4,7 @@ import { highlightSyntax } from './lib/highlight.js';
 
 export const config = {
     dir: { input: 'src' },
+    htmlTemplateEngine: 'njk',
 };
 
 export default function (eleventyConfig) {
@@ -11,7 +12,7 @@ export default function (eleventyConfig) {
         eleventyConfig.addPassthroughCopy(`src/${path}`);
     }
 
-    eleventyConfig.addGlobalData('layout', 'base.liquid');
+    eleventyConfig.addGlobalData('layout', 'base.njk');
     eleventyConfig.addGlobalData('permalink', () => data => `${data.page.filePathStem}.${data.page.outputFileExtension}`);
 
     eleventyConfig.addBundle('css');
