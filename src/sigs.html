@@ -148,7 +148,6 @@ description: "File signatures of common file formats."
                 display: flex;
                 flex-wrap: wrap;
                 gap: 0.3rem;
-                font-size: 0.85rem;
             }
             nav#toc ol::after {
                 content: "";
@@ -172,20 +171,6 @@ description: "File signatures of common file formats."
                 background: rgba(var(--fg-rgb), 0.07);
                 color: var(--fg);
             }
-            .content-wrapper>h2:first-child {
-                margin-top: 2.5em;
-            }
-
-            nav#toc {
-                margin-top: var(--default-font-size);
-                color: rgba(var(--fg-rgb), 0.6);
-            }
-
-            nav#toc summary {
-                cursor: pointer;
-                font-weight: bold;
-                margin-bottom: 0.5rem;
-            }
             nav#toc summary .count {
                 font-size: 0.85rem;
                 font-weight: normal;
@@ -196,7 +181,6 @@ description: "File signatures of common file formats."
             }
             nav#toc .resources {
                 font-weight: bold;
-                margin-bottom: 2rem;
             }
             nav#toc .resources a {
                 color: inherit;
@@ -205,39 +189,13 @@ description: "File signatures of common file formats."
             nav#toc .resources a:is(:hover, [aria-current]) {
                 color: var(--fg);
             }
-            @media (min-width: 1100px) {
-                main {
-                    display: grid;
-                    grid-template-columns: 1fr 230px;
-                    column-gap: clamp(4rem, 6vw, 8rem);
-                    align-items: start;
-                }
-                nav#toc {
-                    grid-column: 2;
-                    grid-row: 1 / span 2;
-                    margin-top: 0;
-                    position: sticky;
-                    top: calc(var(--header-height) + 1rem);
-                    max-height: calc(100vh - var(--header-height) - 2rem);
-                    max-height: calc(100dvh - var(--header-height) - 2rem);
-                    overflow-y: auto;
-                }
-                .title {
-                    grid-column: 1;
-                    grid-row: 1;
-                }
-                .content-wrapper {
-                    grid-column: 1;
-                    grid-row: 2;
-                }
-            }
             .dim {
                 --c: transparent;
                 --chip-fg: rgba(var(--fg-rgb), 0.45);
                 color: rgba(var(--fg-rgb), 0.45);
             }
 {% endcss %}
-            <main>
+            <main class="toc-layout">
                 <div class="title">
                     <h1>File Signatures</h1>
                 </div>
