@@ -232,16 +232,14 @@ button#theme-switch::before {
 }
 
 nav#toc {
+    max-width: var(--content-width);
     margin-top: var(--default-font-size);
+    font-size: 0.85rem;
     color: rgba(var(--fg-rgb), 0.6);
 }
 
 nav#toc > :last-child {
     margin-bottom: 2rem;
-}
-
-nav#toc ol {
-    font-size: 0.85rem;
 }
 
 nav#toc summary {
