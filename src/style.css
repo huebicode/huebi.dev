@@ -205,6 +205,15 @@ ul {
     color: rgba(var(--fg-rgb), 0.45);
 }
 
+#logo > a:hover .site-name,
+#logo > a:hover .site-name > span {
+    color: var(--link);
+}
+
+#logo > a:hover .site-name > span {
+    opacity: 0.45;
+}
+
 button#theme-switch {
     font: inherit;
     font-weight: bold;

@@ -183,8 +183,12 @@ description: "File signatures of common file formats."
             nav#toc .resources a {
                 text-decoration: none;
             }
-            nav#toc .resources a:is(:hover, [aria-current]) {
+            nav#toc .resources a[aria-current] {
                 color: var(--fg);
+            }
+            nav#toc li a:hover,
+            nav#toc .resources a:hover {
+                color: var(--link);
             }
             .dim {
                 --c: transparent;
