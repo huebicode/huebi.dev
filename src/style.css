@@ -15,7 +15,7 @@
     --bg-rgb: var(--light-rgb);
     --fg: rgb(var(--fg-rgb));
     --bg: rgb(var(--bg-rgb));
-    --link: #007a94;
+    --link: #066ec2;
 
     --default-font-size: 1rem;
     --h2-font-size: 1.375rem;
@@ -36,7 +36,7 @@
 
     --fg-rgb: var(--light-rgb);
     --bg-rgb: var(--dark-rgb);
-    --link: #4cc9e0;
+    --link: #69b9fa;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -47,7 +47,7 @@
 
         --fg-rgb: var(--light-rgb);
         --bg-rgb: var(--dark-rgb);
-        --link: #4cc9e0;
+        --link: #69b9fa;
     }
 }
 
